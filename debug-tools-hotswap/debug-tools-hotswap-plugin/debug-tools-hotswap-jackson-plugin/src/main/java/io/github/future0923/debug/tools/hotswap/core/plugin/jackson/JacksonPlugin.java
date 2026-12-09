@@ -41,7 +41,7 @@ import java.util.WeakHashMap;
 @Plugin(
         name = "Jackson",
         description = "Reload Jackson cache after class definition/change.",
-        testedVersions = {"All between 2.13.4"}
+        testedVersions = {"2.13.4", "3.1.5"}
 )
 public class JacksonPlugin {
 
@@ -73,9 +73,16 @@ public class JacksonPlugin {
     @OnClassLoadEvent(classNameRegexp = "(com.fasterxml.jackson.databind.ser.SerializerCache)|(tools.jackson.databind.ser.SerializerCache)", events = LoadEvent.DEFINE, skipSynthetic = false)
     public static void patchSerializerCache(CtClass ctClass) throws CannotCompileException {
         instantiateJackJson(ctClass);
-        CtMethod clearCacheMethod = CtNewMethod.make("public void " + CLEAR_CACHE_METHOD + "() {flush();}", ctClass);
-        ctClass.addMethod(clearCacheMethod);
+        addSerializerCacheClearMethod(ctClass);
         logger.info("patch jackson SerializerCache success");
+    }
+
+    static void addSerializerCacheClearMethod(CtClass ctClass) throws CannotCompileException {
+        // 清除缓存持有的只读快照，不修改快照中已经发布的 final 字段。
+        // Jackson 3 的 flush 已经丢弃快照；旧版 Jackson 2 的 flush 只清除共享缓存。
+        String invalidateSnapshot = ctClass.getName().startsWith("com.fasterxml.jackson.") ? "_readOnlyMap.set(null);" : "";
+        ctClass.addMethod(CtNewMethod.make("public synchronized void " + CLEAR_CACHE_METHOD
+                + "() {flush();" + invalidateSnapshot + "}", ctClass));
     }
 
     @OnClassLoadEvent(classNameRegexp = "(com.fasterxml.jackson.databind.deser.DeserializerCache)|(tools.jackson.databind.deser.DeserializerCache)", events = LoadEvent.DEFINE, skipSynthetic = false)
@@ -84,22 +91,6 @@ public class JacksonPlugin {
         CtMethod clearCacheMethod = CtNewMethod.make("public void " + CLEAR_CACHE_METHOD + "() {flushCachedDeserializers();}", ctClass);
         ctClass.addMethod(clearCacheMethod);
         logger.info("patch jackson DeserializerCache success");
-    }
-
-    @OnClassLoadEvent(classNameRegexp = "com.fasterxml.jackson.databind.ser.impl.ReadOnlyClassToSerializerMap", events = LoadEvent.DEFINE, skipSynthetic = false)
-    public static void patchTowReadOnlyClassToSerializerMap(CtClass ctClass) throws CannotCompileException {
-        instantiateJackJson(ctClass);
-        CtMethod clearCacheMethod = CtNewMethod.make("public void " + CLEAR_CACHE_METHOD + "() {_buckets = new com.fasterxml.jackson.databind.ser.impl.ReadOnlyClassToSerializerMap.Bucket[_size];}", ctClass);
-        ctClass.addMethod(clearCacheMethod);
-        logger.info("patch jackson ReadOnlyClassToSerializerMap success");
-    }
-
-    @OnClassLoadEvent(classNameRegexp = "tools.jackson.databind.ser.impl.ReadOnlyClassToSerializerMap", events = LoadEvent.DEFINE, skipSynthetic = false)
-    public static void patchThreePlusReadOnlyClassToSerializerMap(CtClass ctClass) throws CannotCompileException {
-        instantiateJackJson(ctClass);
-        CtMethod clearCacheMethod = CtNewMethod.make("public void " + CLEAR_CACHE_METHOD + "() {_buckets = new tools.jackson.databind.ser.impl.ReadOnlyClassToSerializerMap.Bucket[_size];}", ctClass);
-        ctClass.addMethod(clearCacheMethod);
-        logger.info("patch jackson ReadOnlyClassToSerializerMap success");
     }
 
     @OnClassLoadEvent(classNameRegexp = "(com.fasterxml.jackson.databind.type.TypeFactory)|(tools.jackson.databind.type.TypeFactory)", events = LoadEvent.DEFINE, skipSynthetic = false)

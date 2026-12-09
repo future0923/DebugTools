@@ -17,8 +17,6 @@
 package io.github.future0923.debug.tools.hotswap.core.plugin.mybatis.reload;
 
 import io.github.future0923.debug.tools.base.hutool.core.util.ArrayUtil;
-import io.github.future0923.debug.tools.base.hutool.core.util.ReflectUtil;
-import io.github.future0923.debug.tools.base.hutool.core.util.StrUtil;
 import io.github.future0923.debug.tools.base.logging.Logger;
 import io.github.future0923.debug.tools.hotswap.core.config.PluginConfiguration;
 import io.github.future0923.debug.tools.hotswap.core.config.PluginManager;
@@ -35,8 +33,14 @@ import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.mapper.ClassPathMapperScanner;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
+import org.springframework.core.io.ResourceLoader;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.core.io.support.ResourcePatternUtils;
+import org.springframework.util.ResourceUtils;
 
 import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.net.URL;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -161,7 +165,7 @@ public class MyBatisSpringResourceManager {
             return true;
         }
 
-        String hotDeployWatchResourcesPath = null;
+        String watchRelativePath = null;
         PluginConfiguration pluginConfiguration = PluginManager.getInstance().getPluginConfiguration(appClassLoader);
         if (pluginConfiguration != null) {
             URL[] resourcesPath = pluginConfiguration.getWatchResources();
@@ -171,31 +175,34 @@ public class MyBatisSpringResourceManager {
                     watchResourcesPath += File.separator;
                 }
                 if (absolutePath.startsWith(watchResourcesPath)) {
-                    hotDeployWatchResourcesPath = watchResourcesPath;
+                    watchRelativePath = absolutePath.substring(watchResourcesPath.length());
                 }
             }
         }
+        File changedFile = new File(absolutePath);
         for (String mapperLocation : mapperLocations) {
             try {
                 Resource[] resources = getPathMatchingResourcePatternResolver(appClassLoader, mapperLocation);
                 for (Resource resource : resources) {
-                    if (StrUtil.isNotBlank(hotDeployWatchResourcesPath)) {
-                        if (resource instanceof ClassPathResource) {
-                            if (((ClassPathResource) resource).getPath().endsWith(StrUtil.removePrefix(absolutePath, hotDeployWatchResourcesPath))) {
-                                return true;
-                            }
-                        } else if (resource.getFile().getAbsolutePath().endsWith(StrUtil.removePrefix(absolutePath, hotDeployWatchResourcesPath))) {
+                    if (watchRelativePath != null && resource instanceof ClassPathResource) {
+                        if (((ClassPathResource) resource).getPath().endsWith(watchRelativePath)) {
                             return true;
                         }
-                    } else {
-                        // 使用File进行比较，避免windows上absolutePath路径格式不一致导致判断错误
-                        if (resource.getFile().equals(new File(absolutePath))) {
-                            return true;
-                        }
+                        continue;
+                    }
+                    // JAR 条目不是磁盘文件；跳过它，继续匹配同一 location 中其余资源。
+                    if (ResourceUtils.isJarURL(resource.getURL())) {
+                        continue;
+                    }
+                    File resourceFile = resource.getFile();
+                    // 使用 File 比较磁盘路径，避免 Windows 上路径格式不一致。
+                    if (watchRelativePath == null ? resourceFile.equals(changedFile)
+                            : resourceFile.getAbsolutePath().endsWith(watchRelativePath)) {
+                        return true;
                     }
                 }
             } catch (Exception e) {
-                logger.error("获取mapperLocations失败", e);
+                logger.error("获取mapperLocations失败: {}", e, mapperLocation);
             }
         }
         return false;
@@ -204,10 +211,18 @@ public class MyBatisSpringResourceManager {
     /**
      * 用于解析Mapper.xml文件的位置
      */
-    public static Resource[] getPathMatchingResourcePatternResolver(ClassLoader classLoader, String mapperLocation) throws Exception {
-        Class<?> resolver = classLoader.loadClass("org.springframework.core.io.support.PathMatchingResourcePatternResolver");
-        Object resolverObj = resolver.getDeclaredConstructor().newInstance();
-        return ReflectUtil.invoke(resolverObj, "getResources", mapperLocation);
+    public static Resource[] getPathMatchingResourcePatternResolver(ClassLoader classLoader, String mapperLocation) throws IOException {
+        PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver(classLoader);
+        try {
+            return resolver.getResources(mapperLocation);
+        } catch (FileNotFoundException e) {
+            // 单根 classpath 模式的目录可能只在某些模块中存在；没有根目录等同于没有匹配的 mapper。
+            if (mapperLocation.startsWith(ResourceLoader.CLASSPATH_URL_PREFIX) || !ResourcePatternUtils.isUrl(mapperLocation)) {
+                logger.debug("mapperLocations 未找到 classpath 资源: {}", mapperLocation);
+                return new Resource[0];
+            }
+            throw e;
+        }
     }
 
     /**
