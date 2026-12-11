@@ -11,6 +11,12 @@
 
     <artifactId>debug-tools-hotswap-mybatis-plugin</artifactId>
 
+    <properties>
+        <mybatis.version>3.5.16</mybatis.version>
+        <mybatis-spring.version>2.1.2</mybatis-spring.version>
+        <mybatis-plus.test.version>3.5.1</mybatis-plus.test.version>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>io.github.future0923</groupId>
@@ -26,13 +32,13 @@
         <dependency>
             <groupId>org.mybatis</groupId>
             <artifactId>mybatis</artifactId>
-            <version>3.5.16</version>
+            <version>${mybatis.version}</version>
             <optional>true</optional>
         </dependency>
         <dependency>
             <groupId>org.mybatis</groupId>
             <artifactId>mybatis-spring</artifactId>
-            <version>2.1.2</version>
+            <version>${mybatis-spring.version}</version>
             <optional>true</optional>
         </dependency>
         <dependency>
@@ -59,7 +65,7 @@
         <dependency>
             <groupId>com.baomidou</groupId>
             <artifactId>mybatis-plus-core</artifactId>
-            <version>3.5.1</version>
+            <version>${mybatis-plus.test.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

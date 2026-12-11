@@ -17,6 +17,7 @@
         <agent.class>io.github.future0923.debug.tools.attach.DebugToolsAttach</agent.class>
         <can.redefine.classes>true</can.redefine.classes>
         <can.retransform.classes>true</can.retransform.classes>
+        <debug-tools.agent.skipDistribution>false</debug-tools.agent.skipDistribution>
         <shade.javassist.source>javassist</shade.javassist.source>
         <shade.javassist.target>${shade.package}.${shade.javassist.source}</shade.javassist.target>
         <shade.net.bytebuddy.source>net.bytebuddy</shade.net.bytebuddy.source>
@@ -264,6 +265,7 @@
                             <goal>run</goal>
                         </goals>
                         <configuration>
+                            <skip>${debug-tools.agent.skipDistribution}</skip>
                             <target>
                                 <mkdir dir="/Users/weilai/Documents/debug-tools-idea/src/main/resources/lib"/>
                                 <copy file="${project.build.directory}/${project.build.finalName}.jar"

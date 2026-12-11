@@ -19,26 +19,31 @@ package io.github.future0923.debug.tools.hotswap.core.plugin.mybatis.reload;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.baomidou.mybatisplus.core.toolkit.GlobalConfigUtils;
+import com.baomidou.mybatisplus.core.metadata.TableInfo;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
+import io.github.future0923.debug.tools.hotswap.core.plugin.mybatis.dto.MyBatisPlusEntityReloadDTO;
 import io.github.future0923.debug.tools.hotswap.core.util.ReflectionHelper;
-import org.apache.ibatis.binding.MapperRegistry;
 import org.apache.ibatis.builder.xml.XMLMapperBuilder;
+import org.apache.ibatis.mapping.MappedStatement;
+import org.apache.ibatis.reflection.Reflector;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mybatis.spring.mapper.ClassPathMapperScanner;
+import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 
 import java.io.File;
 import java.io.InputStream;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
-import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -79,9 +84,6 @@ class MyBatisPlusMapperReloadTest {
                     is, configuration, KEY_FORMAT, configuration.getSqlFragments());
             xmlMapperBuilder.parse();
         }
-        // MP 的 SQL 注入器在启动时会向 mapperRegistryCache 登记 mapper，
-        // removeMapper 只有 cache 中存在记录才会执行清理，这里模拟该登记
-        GlobalConfigUtils.getMapperRegistryCache(configuration).add("interface " + NAMESPACE);
     }
 
     @AfterEach
@@ -98,44 +100,44 @@ class MyBatisPlusMapperReloadTest {
      * 验证修复：重新解析 XML 后 XML statement 恢复。
      */
     @Test
-    void mapperReloadKeepsXmlStatements() throws Exception {
-        // 启动后：注解 statement 与 XML statement 都在
-        assertTrue(configuration.hasStatement(NAMESPACE + ".selectAnn"), "启动后注解 statement 应存在");
-        assertTrue(configuration.hasStatement(NAMESPACE + ".selectXml"), "启动后 XML statement 应存在");
+    void mapperReloadRebuildsXmlAnnotationAndCrudStatements() {
+        MappedStatement xml = configuration.getMappedStatement(NAMESPACE + ".selectXml");
+        MappedStatement annotation = configuration.getMappedStatement(NAMESPACE + ".selectAnn");
+        MappedStatement crud = configuration.getMappedStatement(NAMESPACE + ".insert");
 
-        // 复现 DebugTools 的 MP 重载逻辑：removeMapper 清空全部 statement，addMapper 只恢复注解 statement
-        MapperRegistry mapperRegistry = configuration.getMapperRegistry();
-        configuration.removeMapper(ReloadPlusTestMapper.class);
-        assertFalse(mapperRegistry.hasMapper(ReloadPlusTestMapper.class), "removeMapper 后注册表应清空");
+        reloadMapper();
 
-        // 修复：清理 removeMapper 未处理的 resultMaps/parameterMaps 残留（否则 addMapper 重解析注解时 StrictMap 冲突抛异常）
-        MyBatisPlusMapperReload reload = newInstance(MyBatisPlusMapperReload.class);
-        invokePrivate(reload, "clearReloadResidue", configuration, NAMESPACE);
-        configuration.addMapper(ReloadPlusTestMapper.class);
-        assertTrue(mapperRegistry.hasMapper(ReloadPlusTestMapper.class), "addMapper 后注册表应恢复");
-        assertTrue(configuration.hasStatement(NAMESPACE + ".selectAnn"), "注解 statement 应被 addMapper 恢复");
-        assertFalse(configuration.hasStatement(NAMESPACE + ".selectXml"), "复现bug：XML statement 在 removeMapper+addMapper 后丢失");
-
-        // 修复：按 mapper-locations 重新解析 XML，恢复 XML statement
-        invokePrivate(reload, "reloadXmlStatements", configuration, NAMESPACE, getClass().getClassLoader());
-
-        assertTrue(configuration.hasStatement(NAMESPACE + ".selectXml"), "修复后 XML statement 应恢复");
-        assertTrue(configuration.hasStatement(NAMESPACE + ".selectAnn"), "修复后注解 statement 应保留");
-        assertTrue(mapperRegistry.hasMapper(ReloadPlusTestMapper.class), "修复后注册表应保留");
+        assertNotSame(xml, configuration.getMappedStatement(xml.getId()));
+        assertNotSame(annotation, configuration.getMappedStatement(annotation.getId()));
+        assertNotSame(crud, configuration.getMappedStatement(crud.getId()));
+        assertTrue(configuration.hasMapper(ReloadPlusTestMapper.class));
     }
 
     /**
      * 修复不应影响其他 mapper：重载 mapperA 时 mapperB 的 statement 保持原样
      */
     @Test
-    void reloadOneMapperDoesNotAffectOthers() throws Exception {
-        configuration.addMapper(ReloadPlusTestMapper.class);
+    void reloadOneMapperDoesNotAffectOthers() {
+        configuration.addMapper(OtherMapper.class);
+        String statementId = OtherMapper.class.getName() + ".selectOther";
+        MappedStatement other = configuration.getMappedStatement(statementId);
 
-        MyBatisPlusMapperReload reload = newInstance(MyBatisPlusMapperReload.class);
-        invokePrivate(reload, "reloadXmlStatements", configuration, NAMESPACE, getClass().getClassLoader());
+        reloadMapper();
 
-        assertTrue(configuration.hasStatement(NAMESPACE + ".selectXml"));
-        assertTrue(configuration.hasStatement(NAMESPACE + ".selectAnn"));
+        assertTrue(configuration.hasMapper(OtherMapper.class));
+        assertSame(other, configuration.getMappedStatement(statementId));
+    }
+
+    @Test
+    void reloadMapperWithoutCrudInjection() {
+        configuration.addMapper(OtherMapper.class);
+        String statementId = OtherMapper.class.getName() + ".selectOther";
+        MappedStatement before = configuration.getMappedStatement(statementId);
+
+        MyBatisPlusMapperReload.reloadMapperStatements(configuration, OtherMapper.class, getClass().getClassLoader());
+
+        assertTrue(configuration.hasMapper(OtherMapper.class));
+        assertNotSame(before, configuration.getMappedStatement(statementId));
     }
 
     /**
@@ -149,14 +151,7 @@ class MyBatisPlusMapperReloadTest {
         clearMapperLocations();
         assertTrue(MyBatisSpringResourceManager.getMapperLocations().isEmpty(), "前置：mapperLocations 应已清空");
 
-        configuration.removeMapper(ReloadPlusTestMapper.class);
-        MyBatisPlusMapperReload reload = newInstance(MyBatisPlusMapperReload.class);
-        invokePrivate(reload, "clearReloadResidue", configuration, NAMESPACE);
-        configuration.addMapper(ReloadPlusTestMapper.class);
-        assertTrue(configuration.hasStatement(NAMESPACE + ".selectAnn"), "注解 statement 应被 addMapper 恢复");
-        assertFalse(configuration.hasStatement(NAMESPACE + ".selectXml"), "复现bug：XML statement 丢失");
-
-        invokePrivate(reload, "reloadXmlStatements", configuration, NAMESPACE, getClass().getClassLoader());
+        reloadMapper();
 
         assertTrue(configuration.hasStatement(NAMESPACE + ".selectXml"), "loadedResources 兜底应恢复 XML statement");
     }
@@ -180,13 +175,7 @@ class MyBatisPlusMapperReloadTest {
         String poisonedKey = "file [/" + tempXml.getAbsolutePath().replace('\\', '/') + "]";
         loadedResources.add(poisonedKey);
 
-        configuration.removeMapper(ReloadPlusTestMapper.class);
-        MyBatisPlusMapperReload reload = newInstance(MyBatisPlusMapperReload.class);
-        invokePrivate(reload, "clearReloadResidue", configuration, NAMESPACE);
-        configuration.addMapper(ReloadPlusTestMapper.class);
-        assertFalse(configuration.hasStatement(NAMESPACE + ".selectXml"), "复现bug：XML statement 丢失");
-
-        invokePrivate(reload, "reloadXmlStatements", configuration, NAMESPACE, getClass().getClassLoader());
+        reloadMapper();
 
         assertTrue(configuration.hasStatement(NAMESPACE + ".selectXml"), "前导斜杠形态的 key 必须能打开并恢复 XML statement");
     }
@@ -198,14 +187,8 @@ class MyBatisPlusMapperReloadTest {
      */
     @Test
     void repeatedMapperReloadKeepsXmlStatements() throws Exception {
-        MyBatisPlusMapperReload reload = newInstance(MyBatisPlusMapperReload.class);
         for (int round = 1; round <= 5; round++) {
-            configuration.removeMapper(ReloadPlusTestMapper.class);
-            invokePrivate(reload, "clearReloadResidue", configuration, NAMESPACE);
-            assertTrue(configuration.getSqlFragments().isEmpty(),
-                    "第 " + round + " 轮：清理后 sqlFragments 不应残留（StrictMap 短 key 会引发重解析冲突）");
-            configuration.addMapper(ReloadPlusTestMapper.class);
-            invokePrivate(reload, "reloadXmlStatements", configuration, NAMESPACE, getClass().getClassLoader());
+            reloadMapper();
             assertTrue(configuration.hasStatement(NAMESPACE + ".selectXml"),
                     "第 " + round + " 轮热重载后 XML statement 应仍存在（当前 loadedResources="
                             + loadedResources().size() + "）");
@@ -218,63 +201,39 @@ class MyBatisPlusMapperReloadTest {
         return (Set<String>) ReflectionHelper.get(configuration, "loadedResources");
     }
 
-    /**
-     * 复现并锁定“改实体类/多模块连带重编译”场景（用户实际报的症状）：
-     * {@code MyBatisPlusEntityReload} 会按 {@code mapperClass.getName() + "."} 前缀直接清空该 mapper 的
-     * 全部 mappedStatements（含 XML 定义的），但只会重新注入 MP 的 CRUD 方法，从不重解析 XML；
-     * 它也不走 removeMapper/addMapper，所以 mapper 重载轨迹看起来完全正常，XML 方法却全报
-     * "Invalid bound statement (not found)"。实体重载必须在注入完 CRUD 后补一次 XML 重解析。
-     */
     @Test
-    void entityStyleWipeRestoresXmlStatements() throws Exception {
-        configuration.addMapper(ReloadPlusTestMapper.class);
-        assertTrue(configuration.hasStatement(NAMESPACE + ".selectXml"), "启动后 XML statement 应存在");
+    void entityReloadRebuildsMetadataAndStatementsOnEveryRound() throws Exception {
+        Constructor<MyBatisPlusEntityReload> constructor = MyBatisPlusEntityReload.class.getDeclaredConstructor();
+        constructor.setAccessible(true);
+        MyBatisPlusEntityReload reload = constructor.newInstance();
+        MyBatisPlusEntityReloadDTO dto =
+                new MyBatisPlusEntityReloadDTO(getClass().getClassLoader(), ReloadPlusTestEntity.class);
+        Field scannerField = MyBatisSpringResourceManager.class.getDeclaredField("mapperScanner");
+        scannerField.setAccessible(true);
+        Object originalScanner = scannerField.get(null);
+        scannerField.set(null, new ClassPathMapperScanner(new DefaultListableBeanFactory()));
+        try {
+            for (int round = 1; round <= 3; round++) {
+                TableInfo metadata = TableInfoHelper.getTableInfo(ReloadPlusTestEntity.class);
+                assertNotNull(metadata);
+                Reflector reflector = configuration.getReflectorFactory().findForClass(ReloadPlusTestEntity.class);
+                MappedStatement xml = configuration.getMappedStatement(NAMESPACE + ".selectXml");
+                MappedStatement annotation = configuration.getMappedStatement(NAMESPACE + ".selectAnn");
+                MappedStatement crud = configuration.getMappedStatement(NAMESPACE + ".insert");
 
-        // 复现实体重载的 wipe：只删 mappedStatements，不调 removeMapper
-        Map<String, org.apache.ibatis.mapping.MappedStatement> mappedStatements =
-                (Map<String, org.apache.ibatis.mapping.MappedStatement>) ReflectionHelper.get(configuration, "mappedStatements");
-        Set<String> wiped = mappedStatements.keySet().stream()
-                .filter(key -> key.startsWith(NAMESPACE + "."))
-                .collect(java.util.stream.Collectors.toSet());
-        wiped.forEach(mappedStatements::remove);
-        assertEquals(13, wiped.size(), "实体重载的 wipe 会连 MP CRUD、注解与 XML statement 一起删掉");
-        assertFalse(configuration.hasStatement(NAMESPACE + ".selectXml"), "复现 bug：实体重载后 XML statement 丢失");
-        assertFalse(configuration.hasStatement(NAMESPACE + ".selectAnn"), "复现 bug：实体重载后注解 statement 也丢失");
-        // 实体重载不碰注册表，所以 mapper 重载路径的轨迹不会记录任何东西
-        assertTrue(configuration.getMapperRegistry().hasMapper(ReloadPlusTestMapper.class),
-                "实体重载不应移除注册表（因此 mapper 重载修复无法兼顾该场景）");
+                reload.reload(dto);
 
-        // 修复：完整重解析（removeMapper + 清残留 + addMapper + 重解析 XML）
-        MyBatisPlusMapperReload.reloadMapperStatements(configuration, ReloadPlusTestMapper.class,
-                getClass().getClassLoader());
-
-        assertTrue(configuration.hasStatement(NAMESPACE + ".selectXml"), "修复后 XML statement 应恢复");
-        assertTrue(configuration.hasStatement(NAMESPACE + ".selectAnn"), "修复后注解 statement 应恢复");
-        // MP 具体注入了哪些 CRUD 方法随版本与实体字段而异（本用例启动时就没有 selectById），
-        // 所以按“必须覆盖擦除前的全部 statement”断言，而不是硬编码某个方法名。
-        assertTrue(mappedStatements.keySet().containsAll(wiped),
-                "修复后应恢复擦除前的全部 " + wiped.size() + " 条 statement，实际缺失: "
-                        + wiped.stream().filter(id -> !mappedStatements.containsKey(id))
-                                .collect(java.util.stream.Collectors.toList()));
-    }
-
-    /**
-     * 实体重载场景连续多轮也必须稳定（每轮都会重新写入 sqlFragments/resultMaps）。
-     */
-    @Test
-    void entityStyleWipeSurvivesRepeatedRounds() throws Exception {
-        configuration.addMapper(ReloadPlusTestMapper.class);
-        for (int round = 1; round <= 3; round++) {
-            Map<String, org.apache.ibatis.mapping.MappedStatement> mappedStatements =
-                    (Map<String, org.apache.ibatis.mapping.MappedStatement>) ReflectionHelper.get(configuration, "mappedStatements");
-            mappedStatements.keySet().stream()
-                    .filter(key -> key.startsWith(NAMESPACE + "."))
-                    .collect(java.util.stream.Collectors.toSet())
-                    .forEach(mappedStatements::remove);
-            MyBatisPlusMapperReload.reloadMapperStatements(configuration, ReloadPlusTestMapper.class,
-                    getClass().getClassLoader());
-            assertTrue(configuration.hasStatement(NAMESPACE + ".selectXml"), "第 " + round + " 轮实体重载后应恢复 XML statement");
-            assertTrue(configuration.hasStatement(NAMESPACE + ".selectAnn"), "第 " + round + " 轮注解 statement 应恢复");
+                TableInfo updated = TableInfoHelper.getTableInfo(ReloadPlusTestEntity.class);
+                assertNotNull(updated);
+                assertNotSame(metadata, updated);
+                assertNotSame(reflector, configuration.getReflectorFactory().findForClass(ReloadPlusTestEntity.class));
+                assertNotSame(xml, configuration.getMappedStatement(xml.getId()));
+                assertNotSame(annotation, configuration.getMappedStatement(annotation.getId()));
+                assertNotSame(crud, configuration.getMappedStatement(crud.getId()));
+                assertTrue(configuration.hasMapper(ReloadPlusTestMapper.class));
+            }
+        } finally {
+            scannerField.set(null, originalScanner);
         }
     }
 
@@ -285,39 +244,15 @@ class MyBatisPlusMapperReloadTest {
         mapperLocations.clear();
     }
 
-    private static MyBatisPlusMapperReload newInstance(Class<MyBatisPlusMapperReload> clazz) throws Exception {
-        Constructor<MyBatisPlusMapperReload> constructor = clazz.getDeclaredConstructor();
-        constructor.setAccessible(true);
-        return constructor.newInstance();
+    private void reloadMapper() {
+        MyBatisPlusMapperReload.reloadMapperStatements(configuration, ReloadPlusTestMapper.class,
+                getClass().getClassLoader());
     }
 
-    /**
-     * 按参数可赋值性匹配方法（方法声明参数类型可能比实参类型更宽，如 Configuration vs MybatisConfiguration）
-     */
-    private static Object invokePrivate(Object target, String methodName, Object... args) throws Exception {
-        Method matched = null;
-        for (Method method : target.getClass().getDeclaredMethods()) {
-            if (!method.getName().equals(methodName) || method.getParameterCount() != args.length) {
-                continue;
-            }
-            boolean assignable = true;
-            Class<?>[] paramTypes = method.getParameterTypes();
-            for (int i = 0; i < args.length; i++) {
-                if (!paramTypes[i].isAssignableFrom(args[i].getClass())) {
-                    assignable = false;
-                    break;
-                }
-            }
-            if (assignable) {
-                matched = method;
-                break;
-            }
-        }
-        if (matched == null) {
-            throw new NoSuchMethodException(methodName);
-        }
-        matched.setAccessible(true);
-        return matched.invoke(target, args);
+    interface OtherMapper {
+
+        @org.apache.ibatis.annotations.Select("select 'other'")
+        String selectOther();
     }
 
     @TableName("reload_plus_test")

@@ -28,7 +28,9 @@ import org.apache.ibatis.session.Configuration;
 import org.mybatis.spring.mapper.ClassPathMapperScanner;
 import org.springframework.core.io.Resource;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -73,20 +75,8 @@ public class MyBatisPlusMapperReload extends AbstractMyBatisResourceReload<MyBat
             Object lock = MyBatisUtils.getLock(className);
             synchronized (lock) {
                 for (Configuration configuration : configurationList) {
-                    Class<? extends Configuration> configurationClass = configuration.getClass();
-                    if (configurationClass.getName().equals("com.baomidou.mybatisplus.core.MybatisConfiguration")) {
-                        ReflectionHelper.invoke(configuration, configurationClass, "removeMapper", new Class[]{Class.class}, clazz);
-                        // MP 的 removeMapper 只清理 mappedStatements/knownMappers/loadedResources，
-                        // resultMaps/parameterMaps 中该 mapper 的条目会残留。若不清理，addMapper 重解析注解方法时
-                        // StrictMap.put 会抛 "Result Maps collection already contains value for ..."，
-                        // 整个重载失败且注册表处于半破坏状态，只能重启恢复。
-                        clearReloadResidue(configuration, className);
-                        ReflectionHelper.invoke(configuration, configurationClass, "addMapper", new Class[]{Class.class}, clazz);
-                        // MP 的 removeMapper 会把 mappedStatements 中该 mapper 的全部 statement（含 XML 定义的）清空，
-                        // 而 addMapper 内部 MapperAnnotationBuilder.parse() 因 loadedResources 中 "namespace:xxx" 标记
-                        // 未移除而跳过 loadXmlResource，XML statement 不会自动恢复。这里必须按 mapper-locations 找到
-                        // 对应的 XML 重新解析，否则该 mapper 的 XML 方法全部报 Invalid bound statement (not found)。
-                        reloadXmlStatements(configuration, className, dto.getUserClassLoader());
+                    if (configuration.getClass().getName().equals("com.baomidou.mybatisplus.core.MybatisConfiguration")) {
+                        reloadMapperStatements(configuration, clazz, dto.getUserClassLoader());
                         defineBean(className, dto.getBytes(), dto.getPath());
                         logger.reload("reload {} in {}", className, configuration);
                     }
@@ -100,56 +90,26 @@ public class MyBatisPlusMapperReload extends AbstractMyBatisResourceReload<MyBat
     }
 
     /**
-     * 清理 removeMapper 未处理的注册表残留。
-     * <p>
-     * 实现已下沉到 {@link MyBatisSpringResourceManager#clearNamespaceResidue}，与 XML 重载共用：
-     * MP 的 removeMapper 只清 mappedStatements，不清 resultMaps/parameterMaps/sqlFragments/keyGenerators，
-     * 残留会让 addMapper 与重解析 XML 时 StrictMap.put 抛冲突异常；MP 的 StrictMap 还会写入不带
-     * namespace 的短 key（useGeneratedShortKey），需按 value id 前缀一并清除。
-     * </p>
-     */
-    /**
      * 重新解析 mapper 接口，恢复它的全部 statement（MP CRUD + 注解 + XML）。
      * <p>
-     * 供 mapper 重载与实体重载共用。实体重载（{@code MyBatisPlusEntityReload}）会按
-     * {@code mapperClass.getName() + "."} 前缀直接清空 mappedStatements，但只会重新注入 MP 的 CRUD
-     * 方法，既不会恢复接口上的 {@code @Select} 等注解 statement，也不会重解析 XML；而且它不会从
-     * knownMappers 里摘除该接口，所以不能直接调 addMapper（会抛 "is known" 异常），必须先 removeMapper。
+     * 供 mapper 重载与实体重载共用。必须先注销 mapper，否则 addMapper 会跳过解析。
      * </p>
      */
     public static void reloadMapperStatements(Configuration configuration, Class<?> mapperClass, ClassLoader classLoader) {
         String className = mapperClass.getName();
-        Class<? extends Configuration> configurationClass = configuration.getClass();
         // 与 AbstractMyBatisResourceReload.reload() 共用全局互斥锁，避免与 watcher 线程的 XML 重载
         // 并发操作同一 configuration（实体重载/mapper 重载也会被锁在外面排队）。
         java.util.concurrent.locks.ReentrantLock lock = MyBatisSpringResourceManager.RELOAD_LOCK;
         lock.lock();
         try {
-            reloadMapperStatementsInternal(configuration, mapperClass, classLoader, className, configurationClass);
+            unregisterMapper(configuration, mapperClass);
+            clearReloadResidue(configuration, className);
+            removeMapperParseMarkers(configuration, mapperClass);
+            configuration.addMapper(mapperClass);
+            reloadXmlStatements(configuration, className, classLoader);
         } finally {
             lock.unlock();
         }
-    }
-
-    private static void reloadMapperStatementsInternal(Configuration configuration, Class<?> mapperClass, ClassLoader classLoader,
-                                                       String className, Class<? extends Configuration> configurationClass) {
-        // MP 的 inspectInject 以 mapperRegistryCache 里的 mapperClass.toString() 作为幂等标记。
-        // 实体重载在调本方法前已经手动 inspectInject 过一次并写回了该标记，若不摘掉，
-        // 下面的 addMapper 会跳过 CRUD 注入，而 removeMapper 已把旧 CRUD statement 删了
-        // → selectById/insert 等反而丢失（实测如此）。必须在重解析前清除。
-        ensureMapperRegistryCache(configuration, classLoader, mapperClass);
-        ReflectionHelper.invoke(configuration, configurationClass, "removeMapper", new Class[]{Class.class}, mapperClass);
-        clearReloadResidue(configuration, className);
-        // 必须显式摘掉 loadedResources 里的接口解析标记：MapperAnnotationBuilder.parse() 的总开关就是
-        // isResourceLoaded(type.toString())，只要 "interface <类名>" 还在，整个“遍历接口方法重建注解
-        // statement”的循环会被跳过，addMapper 不抛异常也不注册任何东西（实测：反射调 MP 的
-        // removeMapper 后该标记仍存在，而同样的序列改成直接调用则能恢复全部 statement）。
-        // addMapper 自会重新写回这些 key，不会造成重复解析。
-        removeMapperParseMarkers(configuration, mapperClass);
-        // addMapper 是 MyBatis Configuration 的公开 API，直接调用而不是反射：
-        // 反射包装会把 InvocationTargetException 转成 IllegalStateException，丢失原始报错信息。
-        configuration.addMapper(mapperClass);
-        reloadXmlStatements(configuration, className, classLoader);
     }
 
     /**
@@ -171,47 +131,36 @@ public class MyBatisPlusMapperReload extends AbstractMyBatisResourceReload<MyBat
     }
 
     /**
-     * 保证 mapperRegistryCache 里有该 mapper 的标记，使 MP 的 removeMapper 真能生效。
-     * <p>
-     * 这里必须是“补上”而不是“摘掉”。MP 3.5.1 的 {@code MybatisConfiguration.removeMapper(Class)} 开头就是
-     * {@code if (mapperRegistryCache.contains(type.toString())) { ...真正注销... }}，标记不在则整个方法空转；
-     * 紧接着的 {@code addMapper} 在 {@code MybatisMapperRegistry} 里遇到已注册时是直接 {@code return}
-     * （MP 有意不抛异常），于是 {@code parse()} 根本不会被调用 —— 表现为“重载没报错、日志说成功，
-     * 但一条 statement 都没恢复”，只能重启。实体重载正是先 remove 了标记再调本方法，因此必须补回。
-     * removeMapper 自己会在注销后把标记删掉，后续 addMapper 因此会重新注入 CRUD，无需额外处理。
-     * </p>
+     * MP 3.5.1 的 removeMapper 只适用于有 CRUD 注入标记的 mapper；
+     * 旧版或没有注入标记的 mapper 从实际的 MP 注册表注销。
      */
-    private static void ensureMapperRegistryCache(Configuration configuration, ClassLoader classLoader, Class<?> mapperClass) {
+    @SuppressWarnings("unchecked")
+    private static void unregisterMapper(Configuration configuration, Class<?> mapperClass) {
+        Class<?> configurationClass = configuration.getClass();
+        String mapperKey = mapperClass.toString();
         try {
-            Class<?> globalConfigUtils = classLoader == null
-                    ? GlobalConfigUtilsHolder.CLASS
-                    : classLoader.loadClass("com.baomidou.mybatisplus.core.toolkit.GlobalConfigUtils");
-            if (globalConfigUtils == null) {
-                return;
-            }
-            @SuppressWarnings("unchecked")
+            Class<?> globalConfigUtils = configurationClass.getClassLoader()
+                    .loadClass("com.baomidou.mybatisplus.core.toolkit.GlobalConfigUtils");
             Set<String> mapperRegistryCache = (Set<String>) ReflectionHelper.invoke(null, globalConfigUtils,
                     "getMapperRegistryCache", new Class[]{Configuration.class}, configuration);
-            if (mapperRegistryCache != null) {
-                mapperRegistryCache.add(mapperClass.toString());
+            Method removeMapper = mapperRegistryCache.contains(mapperKey) ? findRemoveMapper(configurationClass) : null;
+            if (removeMapper != null) {
+                removeMapper.invoke(configuration, mapperClass);
+            } else {
+                Map<?, ?> knownMappers = (Map<?, ?>) ReflectionHelper.get(configuration.getMapperRegistry(), "knownMappers");
+                knownMappers.remove(mapperClass);
+                mapperRegistryCache.remove(mapperKey);
             }
-        } catch (Throwable t) {
-            logger.debug("ensure mapper registry cache for {} error: {}", mapperClass, t.getMessage());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Unable to unregister MyBatis-Plus mapper " + mapperClass.getName(), e);
         }
     }
 
-    /**
-     * 无 classLoader 时的兜底：从本类可见的类路径里找 GlobalConfigUtils（测试环境用）。
-     */
-    private static final class GlobalConfigUtilsHolder {
-        private static final Class<?> CLASS = resolve();
-
-        private static Class<?> resolve() {
-            try {
-                return Class.forName("com.baomidou.mybatisplus.core.toolkit.GlobalConfigUtils");
-            } catch (Throwable t) {
-                return null;
-            }
+    private static Method findRemoveMapper(Class<?> configurationClass) {
+        try {
+            return configurationClass.getMethod("removeMapper", Class.class);
+        } catch (NoSuchMethodException ignored) {
+            return null;
         }
     }
 

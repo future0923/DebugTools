@@ -22,14 +22,10 @@ import io.github.future0923.debug.tools.hotswap.core.plugin.mybatis.dto.MyBatisP
 import io.github.future0923.debug.tools.hotswap.core.plugin.mybatis.utils.MyBatisUtils;
 import io.github.future0923.debug.tools.hotswap.core.util.ReflectionHelper;
 import org.apache.ibatis.binding.MapperRegistry;
-import org.apache.ibatis.builder.MapperBuilderAssistant;
-import org.apache.ibatis.mapping.MappedStatement;
 import org.apache.ibatis.reflection.DefaultReflectorFactory;
-import org.apache.ibatis.reflection.Reflector;
 import org.apache.ibatis.session.Configuration;
 import org.mybatis.spring.mapper.ClassPathMapperScanner;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.Arrays;
@@ -39,15 +35,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
-import java.util.stream.Collectors;
 
 /**
  * 重载 MyBatisPlus Entity 资源
  *
  * @author future0923
  */
-@SuppressWarnings({"unchecked"})
 public class MyBatisPlusEntityReload extends AbstractMyBatisResourceReload<MyBatisPlusEntityReloadDTO> {
 
     private static final Logger logger = Logger.getLogger(MyBatisPlusEntityReload.class);
@@ -107,48 +100,7 @@ public class MyBatisPlusEntityReload extends AbstractMyBatisResourceReload<MyBat
                             }
                         }
                         for (Class<?> mapperClass : mapperClassList) {
-                            Map<String, MappedStatement> mappedStatements = (Map<String, MappedStatement>) ReflectionHelper.get(configuration, "mappedStatements");
-                            // 清空 Mapper 方法 mappedStatement 缓存信息
-                            final String typeKey = mapperClass.getName() + ".";
-                            Set<String> mapperSet = mappedStatements.keySet()
-                                    .stream()
-                                    .filter(mappedStatement -> mappedStatement.startsWith(typeKey))
-                                    .collect(Collectors.toSet());
-                            for (String key : mapperSet) {
-                                mappedStatements.remove(key);
-                            }
-                            //构建MapperBuilderAssistant
-                            String xmlResource = mapperClass.getName().replace(".", "/") + ".java (best guess)";
-                            MapperBuilderAssistant builderAssistant = new MapperBuilderAssistant(configuration, xmlResource);
-                            builderAssistant.setCurrentNamespace(mapperClass.getName());
-
-                            //移除实体类对应的字段缓存，否则在初始化TableInfo的时候，不重新初始化字段集合
-                            Map<Class<?>, List<Field>> classFieldCache = (Map<Class<?>, List<Field>>) ReflectionHelper.get(null, classLoader.loadClass("com.baomidou.mybatisplus.core.toolkit.ReflectionKit"), "CLASS_FIELD_CACHE");
-                            classFieldCache.remove(clazz);
-
-                            //移除mapper缓存，否则不执行循环注入自定义方法  if (!mapperRegistryCache.contains(className)) {
-                            Set<String> mapperRegistryCache = (Set<String>) ReflectionHelper.invoke(null, classLoader.loadClass("com.baomidou.mybatisplus.core.toolkit.GlobalConfigUtils"), "getMapperRegistryCache", new Class[]{Configuration.class}, builderAssistant.getConfiguration());
-                            mapperRegistryCache.remove(mapperClass.toString());
-
-                            //移除实体类对应的表缓存，否则不重新初始化TableInfo
-                            ReflectionHelper.invoke(null, classLoader.loadClass("com.baomidou.mybatisplus.core.metadata.TableInfoHelper"), "remove", new Class[]{Class.class}, clazz);
-
-                            //移除实体类对应的映射器缓存
-                            DefaultReflectorFactory reflectorFactory = (DefaultReflectorFactory) configuration.getReflectorFactory();
-                            ConcurrentMap<Class<?>, Reflector> reflectorMap = (ConcurrentMap<Class<?>, Reflector>) ReflectionHelper.get(reflectorFactory, reflectorFactory.getClass(), "reflectorMap");
-                            reflectorMap.remove(clazz);
-
-                            //注入自定义方法
-                            Object iSqlInjector = ReflectionHelper.invoke(null, classLoader.loadClass("com.baomidou.mybatisplus.core.toolkit.GlobalConfigUtils"), "getSqlInjector", new Class[]{Configuration.class}, configuration);
-                            ReflectionHelper.invoke(iSqlInjector, iSqlInjector.getClass(), "inspectInject", new Class[]{MapperBuilderAssistant.class, Class.class}, builderAssistant, mapperClass);
-
-                            // 上面已按 mapperClass.getName()+"." 前缀删掉了该 mapper 的全部 mappedStatements
-                            // （含注解与 XML 定义的），而 inspectInject 只会重新注入 MP 的 CRUD 方法：
-                            // 接口上的 @Select 等注解 statement 与 XML statement 都不会回来，调用时报
-                            // "Invalid bound statement (not found)"，只能重启。这是多模块工程里
-                            // “改一行代码就要重启”的主要成因（任何 entity 变动都会连带波及它的全部 mapper）。
-                            // 这里复用 mapper 重载同一套完整重解析逻辑补齐（内部会先 removeMapper
-                            // 再 addMapper，因为实体重载没摘除注册表，直接 addMapper 会抛 "is known"）。
+                            clearEntityMetadata(configuration, clazz);
                             MyBatisPlusMapperReload.reloadMapperStatements(configuration, mapperClass, classLoader);
                         }
                         logger.reload("reload entity class {}", className);
@@ -159,6 +111,27 @@ public class MyBatisPlusEntityReload extends AbstractMyBatisResourceReload<MyBat
             logger.error("refresh mybatis entity error", e);
         } finally {
             RELOADING_CLASS.remove(className);
+        }
+    }
+
+    private static void clearEntityMetadata(Configuration configuration, Class<?> entityClass)
+            throws ReflectiveOperationException {
+        ClassLoader classLoader = configuration.getClass().getClassLoader();
+        Class<?> reflectionKit = classLoader.loadClass("com.baomidou.mybatisplus.core.toolkit.ReflectionKit");
+        Map<?, ?> classFieldCache = (Map<?, ?>) ReflectionHelper.get(null, reflectionKit, "CLASS_FIELD_CACHE");
+        classFieldCache.remove(entityClass);
+
+        Class<?> tableInfoHelper = classLoader.loadClass("com.baomidou.mybatisplus.core.metadata.TableInfoHelper");
+        try {
+            tableInfoHelper.getMethod("remove", Class.class).invoke(null, entityClass);
+        } catch (NoSuchMethodException ignored) {
+            Map<?, ?> tableInfoCache = (Map<?, ?>) ReflectionHelper.get(null, tableInfoHelper, "TABLE_INFO_CACHE");
+            tableInfoCache.remove(entityClass);
+        }
+
+        if (configuration.getReflectorFactory() instanceof DefaultReflectorFactory) {
+            Map<?, ?> reflectorMap = (Map<?, ?>) ReflectionHelper.get(configuration.getReflectorFactory(), "reflectorMap");
+            reflectorMap.remove(entityClass);
         }
     }
 }
