@@ -67,10 +67,25 @@ public class EnhancerProxyCreater {
         if (bean == null) {
             return false;
         }
-        String beanClassName = bean.getClass().getName();
-        return beanClassName.contains("$$EnhancerBySpringCGLIB") || beanClassName.contains("$$EnhancerByCGLIB") // spring-core 5.x
-                // Spring-core 6+
+        Class<?> beanClass = bean.getClass();
+        String beanClassName = beanClass.getName();
+        boolean cglib = beanClassName.contains("$$EnhancerBySpringCGLIB") || beanClassName.contains("$$EnhancerByCGLIB")
                 || beanClassName.contains("$$SpringCGLIB$$") || beanClassName.contains("FastClass$$");
+        if (!cglib) {
+            return false;
+        }
+        for (Class<?> type : beanClass.getInterfaces()) {
+            // @RefreshScope 等作用域代理已由 Spring 负责查找和切换目标实例。
+            if (type.getName().equals("org.springframework.aop.scope.ScopedObject")) {
+                return false;
+            }
+            // 保留 Spring 自身对 Boot、Cloud 等配置类的增强，业务配置和普通 AOP 代理仍可热重载。
+            if (beanClassName.startsWith("org.springframework.")
+                    && type.getName().equals("org.springframework.context.annotation.ConfigurationClassEnhancer$EnhancedConfiguration")) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -145,9 +160,9 @@ public class EnhancerProxyCreater {
                 return invoke;
             }
         } catch (IllegalArgumentException | InvocationTargetException e) {
-            LOGGER.warning("Can't create proxy for " + bean.getClass().getSuperclass()
-                    + " because there is no default constructor,"
-                    + " which means your non-singleton bean created before won't get rewired with new props when update class.");
+            Throwable cause = e instanceof InvocationTargetException ? e.getCause() : e;
+            LOGGER.warning("Cannot create hot-reload proxy for {}. Keeping the original Spring bean. Cause: {}",
+                    bean.getClass().getSuperclass().getName(), cause);
             return bean;
         } catch (IllegalAccessException | CannotCompileException | NotFoundException e) {
             LOGGER.error("Creating a proxy failed", e);
@@ -240,14 +255,8 @@ public class EnhancerProxyCreater {
     //
     // If objenesis is not available (pre Spring 4), only beans with default constructor may by proxied
     private String tryObjenesisProxyCreation(ClassPool cp) {
-        if (cp.find("org.springframework.objenesis.SpringObjenesis") == null) {
-            return "";
-        }
-
-        // do not know why 4.2.6 AND 4.3.0 does not work, probably cglib version and cache problem
-        if (SpringVersion.getVersion() == null ||
-                SpringVersion.getVersion().startsWith("4.2.6") ||
-                SpringVersion.getVersion().startsWith("4.3.0")) {
+        if (cp.find("org.springframework.objenesis.SpringObjenesis") == null
+                || !isObjenesisCompatible(SpringVersion.getVersion())) {
             return "";
         }
 
@@ -258,6 +267,12 @@ public class EnhancerProxyCreater {
                 "   ((org.springframework.cglib.proxy.Factory) proxyInstance).setCallbacks(new org.springframework.cglib.proxy.Callback[] {handler});" +
                 "   return proxyInstance;" +
                 "}";
+    }
+
+    static boolean isObjenesisCompatible(String version) {
+        // 解压或合并打包后版本号可能为空，仍由 SpringObjenesis.isWorthTrying() 判断是否可用。
+        // 保留旧版 CGLIB 的兼容性限制。
+        return version == null || !(version.startsWith("4.2.6") || version.startsWith("4.3.0"));
     }
 
     /**
