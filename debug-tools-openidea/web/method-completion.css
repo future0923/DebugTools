@@ -1,0 +1,46 @@
+.field-completion {
+  position: fixed;
+  z-index: 20;
+  min-width: min(300px, calc(100vw - 8px));
+  width: max-content;
+  max-width: min(640px, calc(100vw - 8px));
+  max-height: min(270px, 45vh);
+  overflow: auto;
+  scroll-padding-bottom: 25px;
+  border: 1px solid light-dark(#b9bfc8, #52565c);
+  border-radius: 5px;
+  padding: 3px;
+  box-sizing: border-box;
+  background: light-dark(#fff, #2b2d30);
+  box-shadow: 0 4px 12px #0003;
+  color: var(--text);
+  font: 13px/21px var(--mono);
+}
+.field-completion[hidden] { display: none; }
+.field-completion [role="option"] {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  cursor: default;
+  white-space: nowrap;
+}
+.field-completion [role="option"][aria-selected="true"] { background: light-dark(#d4e5ff, #2e436e); }
+.field-completion i { width: 16px; height: 16px; flex: none; background: var(--mi-field) center/contain no-repeat; }
+.field-completion strong { font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.field-completion mark { color: light-dark(#245bba, #7cacf8); background: transparent; font-weight: 600; }
+.field-completion::after {
+  content: "Enter 或 Tab 插入　Esc 关闭";
+  position: sticky;
+  bottom: -3px;
+  display: block;
+  margin-top: 2px;
+  padding: 3px 6px 1px;
+  background: inherit;
+  color: var(--muted);
+  font: 11px/18px var(--openidea-font-ui, system-ui);
+}
+.field-completion span, .field-completion small { overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.field-completion span { flex: 1; }
+.field-completion small { font-size: inherit; text-align: right; padding-left: 12px; }

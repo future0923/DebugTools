@@ -1,0 +1,23 @@
+.resultMenu { position:fixed; z-index:10; display:grid; min-width:120px; border:1px solid var(--line); border-radius:6px; padding:3px; background:var(--surface); box-shadow:0 3px 15px #0003; }
+.resultMenu button { border:0; padding:3px 10px; border-radius:3px; text-align:left; background:transparent; }
+.resultMenu button:focus, .resultMenu button:hover, #output .resultnode:focus, #output .traceentry:focus { background:var(--openidea-bg-selected,color-mix(in srgb,var(--accent) 20%,var(--canvas))); outline:0; }
+.traceSqlDialog { width:min(626px,calc(100% - 16px)); max-height:90vh; padding:12px; border:1px solid var(--line); border-radius:8px; color:var(--text); background:var(--surface); }
+.traceSqlDialog .CodeMirror { height:min(400px,60vh); margin:8px 0; border:1px solid var(--line); font:13px/1.5 var(--mono); background:var(--canvas); color:var(--text); }
+.traceSqlDialog .CodeMirror-gutters { background:var(--surface); border-color:var(--line); }
+.traceSqlDialog .cm-keyword {color:light-dark(#853181,#cf8e77);}
+.traceSqlDialog .cm-string {color:light-dark(#30713d,#68a36b);}
+.traceSqlDialog .cm-number {color:light-dark(#167789,#2eafbc);}
+.traceSqlDialog .CodeMirror-selected {background:var(--tab-fill);}
+.traceSqlDialog button { float:right; min-width:64px; }
+
+#output:has(> .CodeMirror) { display:flex; flex-direction:column; padding:0; overflow:hidden; }
+#output > .CodeMirror { flex:1; min-height:0; background:var(--canvas); color:var(--text); font:13px/1.55 var(--mono); }
+#output .CodeMirror-gutters { background:var(--surface); border-color:var(--line); }
+#output .CodeMirror-lines pre { white-space:pre; overflow-wrap:normal; }
+#output .CodeMirror-selected { background:var(--tab-fill); }
+#output .cm-string { color:light-dark(#30713d,#68a36b); }
+#output .cm-property { color:light-dark(#913b81,#c77dbb); }
+#output .cm-number { color:light-dark(#167789,#2eafbc); }
+#output .cm-atom { color:light-dark(#a34b24,#ce8b65); }
+#output > small { padding:2px 10px; color:var(--muted); }
+#output > details { margin-left:0; }

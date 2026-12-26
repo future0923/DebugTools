@@ -1,0 +1,25 @@
+#sqlPage { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto minmax(100px,1fr) auto auto; align-content:start; padding:4px 12px 8px 4px; min-height:0; gap:6px 3px; }
+.sqlTools { grid-column:2; grid-row:1; display:flex; align-items:center; }
+.sqlTools button { display:grid; place-items:center; padding:4px; width:24px; height:24px; border:0; background:transparent; }
+.sqlTools img { width:16px; height:16px; }
+.sqlFilters { grid-row:1; display:flex; gap:4px; align-items:center; min-width:0; }
+.sqlFilters select, .sqlFilters input { min-width:0; height:26px; padding:2px 6px; }
+.sqlFilters select { width:45%; text-overflow:ellipsis; }
+.sqlFilters input { flex:1; }
+.sqlTable { grid-column:1 / -1; min-height:0; overflow:auto; border:1px solid var(--line); }
+.sqlTable table { border-collapse:separate; border-spacing:0; width:100%; table-layout:fixed; }
+.sqlTable thead { position:sticky; top:0; background:var(--surface); }
+.sqlTable th, .sqlTable td { text-align:left; padding:3px 7px; border-right:1px solid var(--line); border-bottom:1px solid var(--line); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.sqlTable th:last-child, .sqlTable td:last-child { border-right:none; }
+.sqlTable th { font-weight:500; }
+.sqlTable th:first-child { width:clamp(85px,28%,160px); }
+.sqlTable th:nth-child(2) { width:65px; }
+.sqlTable td { height:30px; }
+.sqlTable tr[aria-current=true] { background:var(--openidea-bg-selected,color-mix(in srgb,var(--accent) 20%,var(--canvas))); }
+.sqlStatusBar { grid-column:1 / -1; display:flex; justify-content:space-between; align-items:center; gap:6px; }
+#sqlStatus { color:var(--muted); }
+#sqlDetail { grid-column:1 / -1; max-height:25vh; overflow:auto; padding:6px; border-top:1px solid var(--line); font:12px/1.5 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; user-select:text; }
+:root[data-theme=dark] #rail [data-page=sqlPage] img { content:url('sql-database_dark.svg'); }
+:root[data-theme=dark] #sqlOpen img { content:url('sql-file_dark.svg'); }
+:root[data-theme=dark] #sqlRefresh img { content:url('method-icons/refresh_dark.svg'); }
+:root[data-theme=dark] #sqlCopy img { content:url('method-icons/copy_dark.svg'); }

@@ -1,0 +1,31 @@
+#param .CodeMirror {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background: var(--method-bg);
+  color: var(--text);
+  font: 14px/1.45 var(--mono);
+  --indent-guide: light-dark(#e3e6eb,#34373b);
+}
+#param .CodeMirror-gutters { background: var(--method-bg); border-color: var(--line); }
+#param .CodeMirror-linenumber { min-width: 19px; color: light-dark(#888d96,#5d626d); padding: 0 3px; }
+#param .CodeMirror-foldgutter { width: 13px; }
+#param .CodeMirror-foldgutter-open, #param .CodeMirror-foldgutter-folded { color: var(--muted); }
+#param .CodeMirror-foldgutter-open::after, #param .CodeMirror-foldgutter-folded::after {
+  content: ''; display: inline-block; width: 5px; height: 5px; margin-left: 2px;
+  border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg); vertical-align: 3px;
+}
+#param .CodeMirror-foldgutter-folded::after { transform: rotate(-45deg); vertical-align: 2px; }
+#param .CodeMirror-lines { padding: 4px 0 10px; }
+#param .CodeMirror-line::before {
+  content: ''; position: absolute; left: calc(4px + 4ch); width: var(--guide-width,0); height: 100%; pointer-events: none;
+  background: repeating-linear-gradient(to right,var(--indent-guide) 0 1px,transparent 1px 4ch);
+}
+#param .CodeMirror-cursor { border-color: var(--text); }
+#param .CodeMirror-selected { background: var(--tab-fill); }
+#param .CodeMirror-focused .CodeMirror-selected { background: light-dark(#bfd6ff,#2e466b); }
+#param .cm-string { color: light-dark(#30713d,#68a36b); }
+#param .cm-property, #param .cm-string.cm-property { color: light-dark(#913b81,#c77dbb); }
+#param .cm-number { color: light-dark(#167789,#2eafbc); }
+#param .cm-atom { color: light-dark(#a34b24,#ce8b65); }
+#param .paramHint { color: light-dark(#82858b,#828486); font: inherit; pointer-events: none; }

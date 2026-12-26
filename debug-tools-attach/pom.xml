@@ -18,6 +18,7 @@
         <can.redefine.classes>true</can.redefine.classes>
         <can.retransform.classes>true</can.retransform.classes>
         <debug-tools.agent.skipDistribution>false</debug-tools.agent.skipDistribution>
+        <idea.agent.dir>${project.basedir}/../debug-tools-idea/src/main/resources/lib</idea.agent.dir>
         <shade.javassist.source>javassist</shade.javassist.source>
         <shade.javassist.target>${shade.package}.${shade.javassist.source}</shade.javassist.target>
         <shade.net.bytebuddy.source>net.bytebuddy</shade.net.bytebuddy.source>
@@ -252,7 +253,9 @@
                         </goals>
                         <configuration>
                             <target>
-                                <delete dir="/Users/weilai/Documents/debug-tools-idea/src/main/resources/lib"/>
+                                <delete>
+                                    <fileset dir="${idea.agent.dir}" includes="${project.build.finalName}-*.jar" erroronmissingdir="false"/>
+                                </delete>
                                 <delete dir="${project.basedir}/../debug-tools-boot/src/main/resources/lib"/>
                                 <delete file="${project.basedir}/../dist/debug-tools-agent.jar"/>
                             </target>
@@ -267,9 +270,13 @@
                         <configuration>
                             <skip>${debug-tools.agent.skipDistribution}</skip>
                             <target>
-                                <mkdir dir="/Users/weilai/Documents/debug-tools-idea/src/main/resources/lib"/>
+                                <mkdir dir="${idea.agent.dir}"/>
+                                <!-- 非 clean 构建也只保留本次插件使用的 Agent。 -->
+                                <delete>
+                                    <fileset dir="${idea.agent.dir}" includes="${project.build.finalName}-*.jar"/>
+                                </delete>
                                 <copy file="${project.build.directory}/${project.build.finalName}.jar"
-                                      tofile="/Users/weilai/Documents/debug-tools-idea/src/main/resources/lib/${project.build.finalName}-${project.version}.jar"
+                                      tofile="${idea.agent.dir}/${project.build.finalName}-${project.version}.jar"
                                       overwrite="true"/>
 
                                 <mkdir dir="${project.basedir}/../debug-tools-boot/src/main/resources/lib"/>

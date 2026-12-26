@@ -2,3 +2,9 @@
 *.ts linguist-language=TypeScript
 *.mts linguist-language=TypeScript
 *.css linguist-language=CSS
+
+# Keep unified diff context, upstream assets and checksum-verified icons verbatim.
+debug-tools-openidea/scripts/*.patch whitespace=-blank-at-eol
+debug-tools-openidea/web/vendor/** linguist-vendored whitespace=-blank-at-eol
+debug-tools-openidea/web/method-icons/*.svg whitespace=-blank-at-eof
+debug-tools-idea/src/main/resources/icon/example_simple*.svg whitespace=-blank-at-eof

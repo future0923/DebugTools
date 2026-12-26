@@ -1,0 +1,16 @@
+{
+  "properties": {
+    "lineMarkerVisible": {
+      "type": "boolean",
+      "title": "行头执行方法按钮",
+      "description": "开启后方法行头处会展示调用方法图标",
+      "default": true
+    },
+    "hotSwapCurrentFile": {
+      "type": "boolean",
+      "title": "热重载时编译当前 Java 文件",
+      "description": "让 Compile and Reload Modified Files 重新编译当前 Java 文件。配合此项目 Java Debugger 的 Reload classes after compilation: Always 自动热替换。",
+      "default": false
+    }
+  }
+}

@@ -1,0 +1,38 @@
+#workspace.deployMode #methodRequest > header {padding-block:6px}
+.deployMode .signature {display:none}
+#deploy .filepanel {min-height:0}
+#deploy .bar {padding:0 8px; flex-direction:row; flex-wrap:wrap; align-items:center}
+#deploy .treeTools {display:flex;align-items:center;min-height:32px;gap:1px}
+.treeTools button {border:0;background:transparent;padding:3px;width:25px;height:25px;display:grid;place-items:center;color:var(--muted)}
+.treeTools img,.treeRow img {width:16px;height:16px;flex:none}
+.treeTools i {width:1px;height:16px;background:var(--line);margin:0 3px}
+#deploy #files {padding:5px 2px;overflow:auto;flex:1}
+.treeRow {display:flex;align-items:center;gap:5px;min-height:24px;padding:1px 7px 1px calc(4px + 14px * var(--level));width:max-content;min-width:100%;line-height:20px}
+.treeRow input {margin:0}
+.treeRow small {font-size:11px;color:var(--muted);white-space:nowrap}
+.twisty {border:0;padding:0;width:14px;height:18px;background:transparent;display:grid;place-items:center;color:var(--muted)}
+.twisty {background:var(--deploy-right) center/16px no-repeat}
+.twisty[aria-expanded=true] {background-image:var(--deploy-down)}
+.treeFile {padding-left:calc(23px + 14px * var(--level));cursor:default}
+.treeFile.selected {background:var(--openidea-bg-selected,color-mix(in srgb,var(--accent) 18%,var(--canvas)))}
+.treeFile .fileStatus {font-style:italic;font-size:12px}
+.treeFile[data-status="A"] {color:var(--openidea-change-added,#438459)}
+.treeFile[data-status="M"] {color:var(--openidea-change-modified,#467ca9)}
+.treeFile[data-status="D"] {color:var(--openidea-change-deleted,#937471)}
+#deploy aside {padding:12px;min-width:150px}#deploy fieldset {border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px}
+#deploy fieldset:last-child {border:0}#deploy #classPathField {flex-direction:column;align-items:flex-start}#classPath {width:100%}
+#deployActions {display:flex;gap:8px;align-items:center;padding:7px 11px;background:var(--surface);border-top:1px solid var(--line);flex:none}
+#deployCount {margin-right:auto;color:var(--muted);font-size:12px}
+#deployActions button {min-width:66px}.deployMode #response {max-height:45%}
+@media(max-width:540px){#deploy aside{width:139px;min-width:125px;padding:8px}#deployActions {gap:4px;padding:4px}#deployActions button{min-width:44px}#deploy .bar h3{display:none}}
+
+#deploy {--deploy-right:url("deploy-right.svg");--deploy-down:url("deploy-down.svg")}
+:root[data-theme="dark"] #deploy {--deploy-right:url("deploy-right_dark.svg");--deploy-down:url("deploy-down_dark.svg")}
+:root[data-theme="dark"] #deploy .deployIcon[src="deploy-add.svg"] {content:url("deploy-add_dark.svg")}
+:root[data-theme="dark"] #deploy .deployIcon[src="deploy-remove.svg"] {content:url("deploy-remove_dark.svg")}
+:root[data-theme="dark"] #deploy .deployIcon[src="clear.svg"] {content:url("deploy-clear_dark.svg")}
+:root[data-theme="dark"] #deploy .deployIcon[src="deploy-refresh.svg"] {content:url("deploy-refresh_dark.svg")}
+:root[data-theme="dark"] #deploy .deployIcon[src="deploy-collapse.svg"] {content:url("deploy-collapse_dark.svg")}
+:root[data-theme="dark"] #deploy .deployIcon[src="deploy-expand.svg"] {content:url("deploy-expand_dark.svg")}
+:root[data-theme="dark"] #deploy .deployIcon[src="deploy-folder.svg"] {content:url("deploy-folder_dark.svg")}
+:root[data-theme="dark"] #deploy .deployIcon[src="deploy-class.svg"] {content:url("deploy-class_dark.svg")}

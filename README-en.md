@@ -1,17 +1,17 @@
 <br/>
 
 <p align="center">
-    <a href="https://github.com/future0923/debug-tools/blob/main/README.md">
+    <a href="./README.md">
       中文
     </a>
     |
-    <a href="https://github.com/future0923/debug-tools/blob/main/README-en.md" >
+    <a href="./README-en.md" >
       English
     </a>
 </p>
 
 <p align="center">
-  <strong>A plug-in integrated into IntelliJ IDEA, focusing on improving development efficiency and shortening debugging cycles</strong>
+  <strong>Invoke Java methods, inspect results and hot reload code in IntelliJ IDEA and OpenIDEA</strong>
 </p>
 
 <p align="center">
@@ -33,6 +33,8 @@
     <img src="https://img.shields.io/badge/QQ群-518757118-blue.svg" alt="518757118" />
     <img src="https://img.shields.io/badge/Email-future94@qq.com-blue.svg" alt="future94@qq.com" />
 </p>
+
+This repository includes the [Java Agent](debug-tools-attach/), the [IntelliJ IDEA plugin](debug-tools-idea/) and the [OpenIDEA plugin](debug-tools-openidea/) under the [GPL v3](LICENSE). Both plugins use the Agent built from this repository. See the [build instructions](.github/contributing.md#development-setup) to get started.
 
 # Features
 

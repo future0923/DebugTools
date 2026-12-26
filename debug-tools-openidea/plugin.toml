@@ -1,0 +1,121 @@
+id = "cc.debugtools.openidea"
+name = "DebugTools"
+version = "0.1.0"
+description = "在本机 JVM 中调用选中的 Java 方法，追踪结果，或批量编译和热重载项目变更。"
+icon = "web/debugtools.svg"
+license = "GPL-3.0-or-later"
+categories = ["tools"]
+engines.openidea = "^1.19"
+wasm = "dist/plugin.wasm"
+activation = ["on-language:java", "on-command:*", "on-view:workbench", "on-view:invoke-dialog", "on-view:reload-dialog"]
+
+[capabilities]
+required = ["editor.read", "project.read", "storage", "process:java"]
+optional = ["process:git", "clipboard", "ide.commands"]
+
+[capabilities.reasons]
+"ide.commands" = "让 Compile and Reload Modified Files 调用 OpenIDEA 自带的 Java 调试热替换动作。"
+
+[[contributes.javaAgents]]
+path = "agent/debug-tools-agent.jar"
+args = "server=true,tcpPort=12345,httpPort=22222,hotswap=true"
+executor = "DebugTools"
+jdk = "jetbrains"
+vmOptions = [
+    "-XX:+AllowEnhancedClassRedefinition",
+    "-XX:+EnableDynamicAgentLoading",
+    "--enable-native-access=ALL-UNNAMED",
+    "--add-opens=java.base/java.lang=ALL-UNNAMED",
+    "--add-opens=java.base/jdk.internal.loader=ALL-UNNAMED",
+    "--add-opens=java.base/java.io=ALL-UNNAMED",
+    "--add-opens=java.desktop/java.beans=ALL-UNNAMED",
+    "--add-opens=java.desktop/com.sun.beans=ALL-UNNAMED",
+    "--add-opens=java.desktop/com.sun.beans.introspect=ALL-UNNAMED",
+    "--add-opens=java.desktop/com.sun.beans.util=ALL-UNNAMED",
+    "--add-opens=java.base/sun.security.action=ALL-UNNAMED",
+    "--add-opens=java.base/java.lang.reflect=ALL-UNNAMED",
+    "--add-opens=java.base/java.net=ALL-UNNAMED",
+    "--add-opens=java.base/sun.nio.ch=ALL-UNNAMED",
+]
+
+[[contributes.views]]
+id = "workbench"
+title = "DebugTools"
+location = "right"
+icon = "web/project.svg"
+web = "web/dialog.html"
+
+[[contributes.commands]]
+id = "invoke-popup"
+icon = "web/pop_out.svg"
+title = "DebugTools：在独立窗口调用方法"
+category = "DebugTools"
+when = "editorLangId == java"
+
+[[contributes.dialogs]]
+id = "invoke-dialog"
+title = "DebugTools · 调用方法"
+web = "web/dialog.html"
+width = 880
+height = 630
+
+[[contributes.dialogs]]
+id = "reload-dialog"
+title = "DebugTools · 热部署"
+web = "web/dialog.html"
+width = 880
+height = 560
+
+[[contributes.commands]]
+id = "invoke"
+icon = "web/request.svg"
+title = "快速调试"
+category = "DebugTools"
+when = "editorLangId == java"
+
+[[contributes.commands]]
+id = "reload"
+icon = "web/remote_compiler.svg"
+title = "DebugTools：热部署选定文件…"
+category = "DebugTools"
+
+[[contributes.commands]]
+id = "compile-and-reload"
+title = "Compile and Reload Modified Files"
+category = "DebugTools"
+when = "debugCanHotSwap"
+
+[[contributes.menus]]
+menu = "tools"
+command = "compile-and-reload"
+
+[[contributes.menus]]
+menu = "editor.context"
+command = "invoke"
+when = "editorLangId == java"
+
+[[contributes.menus]]
+menu = "editor.context"
+command = "reload"
+when = "editorLangId == java"
+
+[[contributes.menus]]
+menu = "editor.context"
+command = "compile-and-reload"
+when = "editorLangId == java"
+
+[contributes.settings]
+schema = "settings.schema.json"
+
+[[contributes.markerIcons]]
+id = "quick-debug"
+icon = "web/request_full.svg"
+
+[[contributes.keymaps]]
+command = "invoke"
+key = "Ctrl+Shift+M"
+mac = "Ctrl+Shift+M"
+
+[[contributes.providers]]
+kinds = ["gutter-actions"]
+languages = ["java"]

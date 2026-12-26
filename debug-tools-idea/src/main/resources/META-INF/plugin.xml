@@ -1,0 +1,298 @@
+<!-- Plugin Configuration File. Read more: https://plugins.jetbrains.com/docs/intellij/plugin-configuration-file.html -->
+<idea-plugin>
+    <!-- Unique identifier of the plugin. It should be FQN. It cannot be changed between the plugin versions. -->
+    <id>io.github.future0923.DebugPower</id>
+
+    <!-- Public plugin name should be written in Title Case.
+         Guidelines: https://plugins.jetbrains.com/docs/marketplace/plugin-overview-page.html#plugin-name -->
+    <name>DebugTools</name>
+    <resource-bundle>messages.DebugToolsBundle</resource-bundle>
+
+    <!-- A displayed Vendor name or Organization ID displayed on the Plugins Page. -->
+    <vendor email="future94@qq.com" url="https://github.com/future0923">future0923</vendor>
+
+    <!-- Description of the plugin displayed on the Plugin Page and IDE Plugin Manager.
+         Simple HTML elements (text formatting, paragraphs, and lists) can be added inside of <![CDATA[ ]]> tag.
+         Guidelines: https://plugins.jetbrains.com/docs/marketplace/plugin-overview-page.html#plugin-description -->
+    <description><![CDATA[
+    focusing on improving development efficiency and shortening debugging cycles. <a href="https://debug-tools.cc">Official Website</a>.
+    <ul>
+        <li>hot deploy, hotswap, hot reload, Similar to jrebel.</li>
+        <li>Call any Java method, Similar to api tool. </li>
+        <li>Others: SQL statements and time consumption, Search HttpUrl, Groovy, Camel Case.</li>
+    </ul>
+    专注于提升开发效率与缩短调试周期。<a href="https://debug-tools.cc">官网</a>。
+    <ul>
+        <li>秒级热部署: 代码一键即可部署远程应用(开发/测试环境)。</li>
+        <li>秒级热重载: 无需重启应用代码修改后立即生效。</li>
+        <li>调用任意Java方法: 一键调用任意java方法。</li>
+        <li>SQL语句与耗时: 不修改任何应用代码的情况下可以打印执行的SQL语句与耗时。</li>
+        <li>搜索HttpUrl: 通过给定的URL信息直接跳转到相应的方法定义位置。</li>
+        <li>Groovy: 执行Groovy脚本。</li>
+        <li>命名格式转换。</li>
+    </ul>
+  ]]></description>
+
+    <change-notes>
+        <![CDATA[
+        <strong>5.4.1</strong>
+        <ul>
+            <li>修复 IDEA 2026.3 中 DebugTools MCP 工具无法显示的问题（<a href="https://github.com/future0923/DebugTools/issues/327">#327</a>）</li>
+            <li>修复 IDEA 2026.3 平台模块拆分后的 VCS 和 Services 依赖兼容问题</li>
+        </ul>
+        <strong>5.4.0</strong>
+        <ul>
+            <li>支持 MapStruct 热重载</li>
+            <li>支持 SpringBoot4+、Jackson3+ 热重载</li>
+            <li>优化链接 k8s 应用</li>
+        </ul>
+        <strong>5.3.1</strong>
+        <ul>
+            <li>修复热重载没有 Thymeleaf 依赖时的 bug</li>
+            <li>修复附着时没有附带配置的 bug</li>
+            <li>修复 Idea 2023.3 无法安装插件的 bug</li>
+            <li>支持更多的 MCP 方法</li>
+        </ul>
+        <strong>5.3.0</strong>
+        <ul>
+            <li>支持 Freemarker 热重载</li>
+            <li>支持 Thymeleaf 热重载</li>
+            <li>支持非 Java 类文件重载到 resources 类加载器</li>
+            <li>支持 Debug 方式运行断点调试 Groovy 脚本</li>
+            <li>支持更多的 MCP 方法</li>
+        </ul>
+        <strong>5.2.1</strong>
+        <ul>
+            <li>支持连接k8s应用</li>
+            <li>修复PSI写操作期间触发结构变更通知时EDT等待锁导致 idea 卡死的 bug</li>
+            <li>修复调用方法JSONArray反序列化失败的bug</li>
+            <li>修复Spring Boot嵌套环境中的ClassLoader污染的bug</li>
+            <li>修复热重载后XML mapper方法偶发报Invalid bound statement的bug</li>
+            <li>修复spring没有mybatis依赖热重载启动失败的bug</li>
+            <li>修复logback连接池返回Statement空对象导致启动失败的bug</li>
+        </ul>
+        <strong>5.2.0</strong>
+        <ul>
+            <li>支持 forest 热重载</li>
+            <li>巨幅提升搜索 http url 响应速率</li>
+            <li>优化多项目同时启动自动附着就绪标记</li>
+            <li>支持方法调用页面支持放大缩小双向停靠</li>
+            <li>调用方法和http请求增加一键复制cURL的功能</li>
+            <li>适配2026.2+ MCP 工具描述符</li>
+            <li>支持搜索 JAX-RS 的 url</li>
+            <li打印 sql 支持 GBase 数据库></li>
+            <li>扫描 url 支持 FeignClient 注解配置</li>
+            <li>打印 sql 支持存储过程</li>
+            <li>打印 sql 格式选择为 Compress，保留 /* 块注释 */ 注释</li>
+            <li>修复调用记录页面 | http调试 | 实际请求：请求 URL没有完整显示 鼠标滚轮无效的 bug</li>
+        </ul>
+        <strong>5.1.0</strong>
+        <ul>
+            <li>调用方法如果是 controller 方法支持转为 http 调用</li>
+            <li>适配 idea 的 mcp 模块，提供调用 java 方法和热重载的 mcp 工具</li>
+            <li>修改方法 header 样式样式及体验</li>
+            <li>搜索url支持JAX-RS规范注解</li>
+            <li>修复主类模块索引未就绪时查找异常的bug</li>
+            <li>修复调用历史页面 tree 模式搜索没效果的bug</li>
+            <li>修复多环境下找不到配置信息的bug</li>
+            <li>修复sa-token高版本无法调用方法的bug</li>
+            <li>修复附着之后如果请求 spring 信息过早导致无法使用的bug</li>
+            <li>修复开启打印 sql 偶发导致 Spring Boot 启动死锁的bug</li>
+        </ul>
+        <strong>5.0.1</strong>
+        <ul>
+            <li>调用方法输入 class 类型时增加提示功能</li>
+            <li>调用方法历史支持 json 方式查看执行结果</li>
+            <li>鼠标悬停应用信息展示增加模块和项目信息</li>
+            <li>优化热部署、设置首页样式</li>
+            <li>搜索 http 方法支持请求方法前缀过滤</li>
+            <li>修复开启自动附着重启应用会导致填写的应用附加信息为空的 bug</li>
+            <li>修复没有 RequestContextHolder 类时无法调用方法的 bug</li>
+            <li>修复调用历史找不到的方法会一直卡在加载中的 bug</li>
+            <li>修复调用记录重启项目时重新执行方法失败的bug</li>
+        </ul>
+        <strong>5.0.0</strong>
+        <ul>
+            <li>插件整体重构，UI 全新升级，交互体验大幅优化</li>
+            <li>支持多应用附着，所有功能均支持多应用同时操作</li>
+            <li>扫描应用列表增加模块、项目信息，优化 jps 命令扫不到 Java 应用的问题</li>
+            <li>增加 JSON 编辑器、Header 输入等各种提示功能</li>
+            <li>支持 Publisher、Mono、Flux、SSE 展示，调试 AI 方法响应更丝滑</li>
+            <li>
+                全面支持 record 类
+                <ul>
+                    <li>热重载支持 record 类型</li>
+                    <li>调用方法支持 record 类型入参</li>
+                    <li>调用方法支持查看 record 类型返回值（JSON、Debug）</li>
+                </ul>
+            </li>
+            <li>全面适配 IDEA 中 Shorten command line 的 classpath file 模式启动应用</li>
+            <li>
+                附着列表可以识别应用
+                <ul>
+                    <li>不用热重载方式启动也可以开启打印 SQL</li>
+                    <li>不用热重载方式启动也可以调用方法</li>
+                    <li>默认类加载器自动选择</li>
+                    <li>使用 <code>ClassLoader.getSystemResourceAsStream("")</code> 也可以找到资源文件</li>
+                </ul>
+            </li>
+            <li>调用历史支持查看方法返回值</li>
+            <li>设置改为全局存储</li>
+            <li>支持 XXL-JOB 3.x+ 版本</li>
+            <li>调用方法支持反序列化 Hutool 的 JSONObject 类型</li>
+            <li>调用方法支持嵌套类型中的 File、MultipartFile 类型</li>
+            <li>修复内存泄露问题</li>
+            <li>修复 IDEA 2026.1+ 下的 EDT 线程问题</li>
+        </ul>
+        ]]>
+    </change-notes>
+
+    <!-- Product and plugin compatibility requirements.
+         Read more: https://plugins.jetbrains.com/docs/intellij/plugin-compatibility.html -->
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.java</depends>
+    <depends>com.intellij.modules.json</depends>
+    <!-- 233 会把 com.intellij.platform.* 插件 ID 当作系统要求，使用 2026.3 仍提供的模块 ID。 -->
+    <depends>com.intellij.modules.vcs</depends>
+    <depends optional="true" config-file="debug-tools-platform-services.xml">com.intellij.modules.execution.dashboard</depends>
+    <!-- Extension points defined by the plugin.
+         Read more: https://plugins.jetbrains.com/docs/intellij/plugin-extension-points.html -->
+    <extensions defaultExtensionNs="com.intellij">
+        <!-- 将受影响的 MapStruct Mapper 纳入原生文件编译与 HotSwap。 -->
+        <projectTaskRunner implementation="io.github.future0923.debug.tools.idea.compiler.MapStructProjectTaskRunner"
+                           order="before jps"/>
+        <java.programPatcher implementation="io.github.future0923.debug.tools.idea.patcher.DebugToolsJavaProgramPatcher"
+                             order="last"/>
+        <!--定义自己的Extensions文件格式与目录-->
+        <scratch.rootType implementation="io.github.future0923.debug.tools.idea.extensions.ScratchDebugToolsRootType"/>
+        <!--扩展文件写入访问权限，允许插件在非项目文件中进行写操作。-->
+        <nonProjectFileWritingAccessExtension
+                implementation="io.github.future0923.debug.tools.idea.extensions.MakePluginFilesAlwaysEditable"/>
+        <!--项目启动完成后，后台异步地执行-->
+        <backgroundPostStartupActivity
+                implementation="io.github.future0923.debug.tools.idea.startup.DebugToolsStartupActivity"/>
+        <!--文件变更-->
+        <projectService serviceImplementation="io.github.future0923.debug.tools.idea.utils.FileChangedService"/>
+        <toolWindow id="DebugTools"
+                    anchor="right"
+                    secondary="false"
+                    icon="/icon/project.svg"
+                    order="last"
+                    canCloseContents="false"
+                    factoryClass="io.github.future0923.debug.tools.idea.toolwindow.DebugToolsToolWindowFactory"/>
+
+        <!--通知-->
+        <applicationService serviceImplementation="io.github.future0923.debug.tools.idea.utils.DebugToolsNotifierUtil"/>
+        <notificationGroup id="DebugTools" displayType="BALLOON"/>
+
+        <!--json编辑器代码提示-->
+        <completion.contributor language="JSON"
+                                implementationClass="io.github.future0923.debug.tools.idea.completion.DebugToolsJsonEditorCompletionContributor"/>
+        <!--Gutter行头展示-->
+        <codeInsight.lineMarkerProvider language="JAVA"
+                                        implementationClass="io.github.future0923.debug.tools.idea.line.TraceLineMarkerProvider"/>
+        <codeInsight.lineMarkerProvider language="JAVA"
+                                        implementationClass="io.github.future0923.debug.tools.idea.line.IgnoreStaticFieldLineMarkerProvider"/>
+        <codeInsight.lineMarkerProvider language="JAVA"
+                                        implementationClass="io.github.future0923.debug.tools.idea.line.QuickDebugLineMarkerProvider"/>
+        <!--json编辑器代码导航-->
+        <lang.directNavigationProvider
+                implementation="io.github.future0923.debug.tools.idea.navigation.DebugToolsJsonEditorDirectNavigationProvider"/>
+        <!-- 注册HotswapDebugRunner和HotswapDebugExecutor -->
+        <programRunner implementation="io.github.future0923.debug.tools.idea.runner.HotswapDebugRunner"/>
+        <executor implementation="io.github.future0923.debug.tools.idea.runner.HotswapDebugExecutor"/>
+    </extensions>
+
+    <actions>
+        <action id="DebugToolsTool.ToggleCamelCaseAction"
+                class="io.github.future0923.debug.tools.idea.camel.ToggleCamelCaseAction">
+            <add-to-group group-id="EditSmartGroup" anchor="after" relative-to-action="EditorToggleCase"/>
+            <keyboard-shortcut keymap="$default" first-keystroke="shift alt U"/>
+        </action>
+        <group id="DebugTools.Tool">
+            <separator/>
+            <add-to-group group-id="EditorPopupMenu" anchor="first"/>
+            <group id="DebugToolsTool.TraceMethod"
+                   class="io.github.future0923.debug.tools.idea.action.TraceMethodGroup"
+                   popup="true">
+                <action id="DebugToolsTool.AddTraceMethod"
+                        class="io.github.future0923.debug.tools.idea.action.AddTraceMethodAction"
+                        text="Add Method To Trace"
+                        description="Add method to trace"/>
+                <action id="DebugToolsTool.CancelTraceMethodAction"
+                        class="io.github.future0923.debug.tools.idea.action.CancelTraceMethodAction"
+                        text="Remove Method From Trace"
+                        description="Remove method From trace"/>
+            </group>
+            <action id="DebugToolsTool.QuickDebug"
+                    class="io.github.future0923.debug.tools.idea.action.QuickDebugAction">
+                <keyboard-shortcut keymap="$default" first-keystroke="shift ctrl M"/>
+            </action>
+            <group id="DebugToolsTool.ToggleCamelCase"
+                   class="io.github.future0923.debug.tools.idea.camel.ToggleCamelCaseGroup"
+                   popup="true">
+                <action id="DebugToolsTool.CamelCase"
+                        class="io.github.future0923.debug.tools.idea.camel.CamelCaseAction">
+                    <add-to-group group-id="EditSmartGroup" anchor="after" relative-to-action="EditorToggleCase"/>
+                    <keyboard-shortcut keymap="$default" first-keystroke="shift alt K"/>
+                </action>
+                <action id="DebugToolsTool.LowerSnakeCase"
+                        class="io.github.future0923.debug.tools.idea.camel.LowerSnakeCaseAction">
+                    <add-to-group group-id="EditSmartGroup" anchor="after" relative-to-action="EditorToggleCase"/>
+                    <keyboard-shortcut keymap="$default" first-keystroke="shift alt L"/>
+                </action>
+                <action id="DebugToolsTool.PascalCase"
+                        class="io.github.future0923.debug.tools.idea.camel.PascalCaseAction">
+                    <add-to-group group-id="EditSmartGroup" anchor="after" relative-to-action="EditorToggleCase"/>
+                    <keyboard-shortcut keymap="$default" first-keystroke="shift alt J"/>
+                </action>
+                <action id="DebugToolsTool.UpperSnakeCase"
+                        class="io.github.future0923.debug.tools.idea.camel.UpperSnakeCaseAction">
+                    <add-to-group group-id="EditSmartGroup" anchor="after" relative-to-action="EditorToggleCase"/>
+                </action>
+                <action id="DebugToolsTool.KebabCase"
+                        class="io.github.future0923.debug.tools.idea.camel.KebabCaseAction">
+                    <add-to-group group-id="EditSmartGroup" anchor="after" relative-to-action="EditorToggleCase"/>
+                </action>
+            </group>
+            <action id="DebugToolsTool.IgnoreStaticField"
+                    class="io.github.future0923.debug.tools.idea.action.IgnoreStaticFieldAction">
+            </action>
+            <separator/>
+        </group>
+        <group id="DebugTools.Run">
+            <separator/>
+            <add-to-group group-id="RunContextGroup" anchor="last"/>
+            <action id="DebugTools.RunGroovy"
+                    text="Run Current Groovy"
+                    icon="AllIcons.Actions.Execute"
+                    description="Run current groovy"
+                    class="io.github.future0923.debug.tools.idea.action.RunGroovyAction"/>
+            <action id="DebugTools.DebugGroovy"
+                    icon="AllIcons.Actions.StartDebugger"
+                    class="io.github.future0923.debug.tools.idea.action.DebugGroovyAction"/>
+            <action id="DebugTools.CopyFileToTarget"
+                    class="io.github.future0923.debug.tools.idea.action.CopyFileToTargetAction"/>
+            <action id="DebugTools.DeployResource"
+                    class="io.github.future0923.debug.tools.idea.action.DeployResourceAction"/>
+            <action id="DebugTools.RemoteCompiler"
+                    description="Hot deploy the current file through remote compilation"
+                    class="io.github.future0923.debug.tools.idea.action.RemoteCompilerAction"/>
+            <separator/>
+        </group>
+        <action id="DebugTools.HttpUrl"
+                class="io.github.future0923.debug.tools.idea.toolwindow.action.HttpUrlSearchGotoAction">
+            <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt N"/>
+        </action>
+        <action id="io.github.future0923.debug.tools.idea.action.HotswapDebugAction"
+                class="io.github.future0923.debug.tools.idea.action.HotswapDebugAction" popup="true">
+            <!-- 添加到services -->
+            <add-to-group group-id="RunDashboardContentToolbar" anchor="after" relative-to-action="RunDashboard.Stop"/>
+        </action>
+    </actions>
+
+    <applicationListeners>
+        <listener class="io.github.future0923.debug.tools.idea.listener.idea.DebugToolsExecutionListener"
+                  topic="com.intellij.execution.ExecutionListener"/>
+    </applicationListeners>
+</idea-plugin>

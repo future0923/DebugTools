@@ -1,0 +1,187 @@
+--- a/http/DebugToolsHttpServer.java
++++ b/http/DebugToolsHttpServer.java
+@@ -42,7 +42,7 @@
+ import io.github.future0923.debug.tools.server.http.handler.AgentOperationsHttpHandler;
+ import io.github.future0923.debug.tools.server.http.handler.MethodWatchHttpHandler;
+ import io.github.future0923.debug.tools.server.http.handler.TraceSelectionHttpHandler;
+-import lombok.Getter;
++
+ 
+ import java.io.IOException;
+ import java.net.InetSocketAddress;
+@@ -64,18 +64,21 @@
+ 
+     private final AgentOperationsHttpHandler operationsHandler = new AgentOperationsHttpHandler();
+ 
+-    @Getter
+     private final int port;
++
++    public int getPort() {
++        return port;
++    }
+ 
+     private volatile boolean started = false;
+ 
+     public DebugToolsHttpServer(int port) {
+         int boundPort = port;
+         try {
+-            this.httpServer = HttpServer.create(new InetSocketAddress(port), 0);
++            this.httpServer = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
+             boundPort = httpServer.getAddress().getPort();
+         } catch (IOException e) {
+-            logger.error("start http server bind port in {} error", e, port);
++            throw new IllegalStateException("Cannot bind the DebugTools HTTP listener to loopback", e);
+         }
+         this.port = boundPort;
+         if (httpServer == null) return;
+--- a/netty/DebugToolsTcpServer.java
++++ b/netty/DebugToolsTcpServer.java
+@@ -123,7 +123,7 @@
+                     }
+                 });
+         int bindPort = DebugToolsBootstrap.serverConfig.getTcpPort();
+-        serverChannel = bootstrap.bind(bindPort).sync().channel();
++        serverChannel = bootstrap.bind("127.0.0.1", bindPort).sync().channel();
+         logger.info("Netty TCP server started, bind port {}", getPort());
+     }
+ 
+--- a/DebugToolsBootstrap.java
++++ b/DebugToolsBootstrap.java
+@@ -27,7 +27,7 @@
+ import io.github.future0923.debug.tools.server.netty.DebugToolsTcpServer;
+ import io.github.future0923.debug.tools.server.utils.DebugToolsEnvUtils;
+ import io.github.future0923.debug.tools.vm.JvmToolsUtils;
+-import lombok.Getter;
++import io.github.future0923.debug.tools.server.http.handler.RuntimeDiagnosticsHttpHandler;
+ 
+ import java.lang.instrument.Instrumentation;
+ 
+@@ -46,8 +46,13 @@
+ 
+     private DebugToolsHttpServer httpServer;
+ 
+-    @Getter
+     private final Instrumentation instrumentation;
++
++    public Instrumentation getInstrumentation() {
++        return instrumentation;
++    }
++
++    private static final String ENDPOINT = "cc.debugtools.openidea.agent.";
+ 
+     public static final ServerConfig serverConfig = new ServerConfig();
+ 
+@@ -67,20 +72,29 @@
+         return INSTANCE;
+     }
+ 
+-    public void start(AgentArgs agentArgs) {
++    public synchronized void start(AgentArgs agentArgs) {
+         int tcpPort = StrUtil.isBlank(agentArgs.getTcpPort()) ? DebugToolsIOUtils.getAvailablePort(12345) : Integer.parseInt(agentArgs.getTcpPort());
+         int httpPort = StrUtil.isBlank(agentArgs.getHttpPort()) ? DebugToolsIOUtils.getAvailablePort(22222) : Integer.parseInt(agentArgs.getHttpPort());
+         serverConfig.setApplicationName(getApplicationName(agentArgs));
+         serverConfig.setTcpPort(tcpPort);
+         serverConfig.setHttpPort(httpPort);
+-        startTcpServer(tcpPort);
+-        startHttpServer(httpPort);
++        System.clearProperty(ENDPOINT + "instance");
++        try {
++            startTcpServer(tcpPort);
++            startHttpServer(httpPort);
++        } catch (RuntimeException failure) {
++            stop();
++            throw failure;
++        }
+         // 回传真实绑定值，不能把请求中的端口 0 当作可连接端口。
+         this.tcpPort = tcpServer.getPort();
+         this.httpPort = httpServer.getPort();
+         serverConfig.setTcpPort(this.tcpPort);
+         serverConfig.setHttpPort(this.httpPort);
+         started = true;
++        System.setProperty(ENDPOINT + "tcpPort", this.tcpPort.toString());
++        System.setProperty(ENDPOINT + "httpPort", this.httpPort.toString());
++        System.setProperty(ENDPOINT + "instance", RuntimeDiagnosticsHttpHandler.INSTANCE_ID);
+     }
+ 
+     private String getApplicationName(AgentArgs parse) {
+@@ -131,7 +145,10 @@
+         this.httpPort = httpPort;
+     }
+ 
+-    public void stop() {
++    public synchronized void stop() {
++        System.clearProperty(ENDPOINT + "instance");
++        System.clearProperty(ENDPOINT + "tcpPort");
++        System.clearProperty(ENDPOINT + "httpPort");
+         if (tcpServer != null) {
+             tcpServer.stop();
+             tcpServer = null;
+--- a/netty/handler/ReactiveStreamResultHandler.java
++++ b/netty/handler/ReactiveStreamResultHandler.java
+@@ -131,7 +131,13 @@
+                 Object subscription = args[0];
+                 subscriptionRef.set(subscription);
+                 if (DebugToolsStringUtils.isNotBlank(identity)) {
+-                    activeStreamSubscriptions.put(identity, new ActiveStreamSubscription(identity, runDTO, ctx, subscription, sequence, duration, finished));
++                    ActiveStreamSubscription active = new ActiveStreamSubscription(identity, runDTO, ctx, subscription, sequence, duration, finished);
++                    activeStreamSubscriptions.put(identity, active);
++                    // Registration can race channelInactive while the target method is still returning.
++                    if (!ctx.channel().isActive()) {
++                        active.cancelSilently();
++                        return null;
++                    }
+                 }
+                 requestSubscription(subscription, 1);
+                 return null;
+--- a/netty/handler/RunTargetMethodResultWriter.java
++++ b/netty/handler/RunTargetMethodResultWriter.java
+@@ -73,8 +73,35 @@
+             DebugToolsResultUtils.putCache(offsetPath, traceResult);
+             packet.setTraceOffsetPath(offsetPath);
+         }
+-        responseRegistry.record(packet);
+-        ctx.writeAndFlush(packet);
++        writeResponse(ctx, packet, responseRegistry);
++    }
++
++    void writeResponse(ChannelHandlerContext ctx, RunTargetMethodResponsePacket packet, RunTargetMethodResponseRegistry registry) {
++        if (!ctx.channel().isActive()) {
++            releaseUndeliveredRoots(packet);
++            return;
++        }
++        registry.record(packet);
++        try {
++            ctx.writeAndFlush(packet).addListener(future -> {
++                if (!future.isSuccess()) discardUndelivered(packet, registry);
++            });
++        } catch (RuntimeException error) {
++            discardUndelivered(packet, registry);
++            throw error;
++        }
++    }
++
++    private void discardUndelivered(RunTargetMethodResponsePacket packet, RunTargetMethodResponseRegistry registry) {
++        synchronized (registry) {
++            if (registry.find(packet.getIdentity()).orElse(null) == packet) registry.remove(packet.getIdentity());
++        }
++        releaseUndeliveredRoots(packet);
++    }
++
++    private void releaseUndeliveredRoots(RunTargetMethodResponsePacket packet) {
++        DebugToolsResultUtils.removeCache(packet.getOffsetPath());
++        DebugToolsResultUtils.removeCache(packet.getTraceOffsetPath());
+     }
+ 
+     RunTargetMethodStreamResponsePacket createNextPacket(RunDTO runDTO, long sequence, Object value, Long duration) {
+--- a/netty/handler/RunTargetMethodRequestHandler.java
++++ b/netty/handler/RunTargetMethodRequestHandler.java
+@@ -226,8 +226,7 @@
+     }
+ 
+     private void writeResponse(ChannelHandlerContext ctx, RunTargetMethodResponsePacket packet) {
+-        responseRegistry.record(packet);
+-        ctx.writeAndFlush(packet);
++        resultWriter.writeResponse(ctx, packet, responseRegistry);
+     }
+ 
+ }

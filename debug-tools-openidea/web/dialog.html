@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DebugTools</title><link rel="stylesheet" href="dialog.css"><link rel="stylesheet" href="method.css"><link rel="stylesheet" href="vendor/codemirror-5.65.21/codemirror.css"><link rel="stylesheet" href="vendor/codemirror-5.65.21/foldgutter.css"><link rel="stylesheet" href="param-editor.css"><link rel="stylesheet" href="method-completion.css"><link rel="stylesheet" href="local-jvm.css"><link rel="stylesheet" href="method-http.css"><link rel="stylesheet" href="deploy.css"><link rel="stylesheet" href="sql-history.css"><link rel="stylesheet" href="result-actions.css"><link rel="stylesheet" href="stream.css"><link rel="stylesheet" href="request-config.css"><link rel="stylesheet" href="route-search.css"></head>
+<body>
+<main id="shell">
+  <nav id="rail" aria-label="DebugTools 工作台" hidden>
+    <button data-page="connectionPage" title="Connection · 连接" aria-label="连接"><img src="connect_info.svg" alt=""></button>
+    <button data-page="methodPage" title="方法调用" aria-label="方法调用"><img src="invoke.svg" alt=""></button>
+    <button data-page="historyPage" title="调用历史" aria-label="调用历史"><img src="history.svg" alt=""></button>
+    <button data-page="sqlPage" title="SQL History" aria-label="SQL 历史"><img src="sql-database.svg" alt=""></button>
+    <button id="routeSettings" title="Settings" aria-label="设置"><img src="setting.svg" alt=""></button>
+    <button id="showRoutes" title="Search HTTP URL" aria-label="搜索 HTTP URL"><img src="search.svg" alt=""></button>
+  </nav>
+  <section id="connectionPage" class="sidepage" aria-label="Connection" hidden>
+    <div id="connectiontools" role="toolbar" aria-label="连接操作">
+      <button id="attachlocal" title="本地附着 · 附着到本机 Java 进程" aria-label="本地附着"><img src="method-icons/attach.svg" alt=""></button>
+      <button id="addtarget" title="按端口连接已有 Agent" aria-label="按端口连接已有 Agent" aria-expanded="false"><img src="connection.svg" alt=""></button>
+      <button id="reconnect" title="刷新连接状态" aria-label="刷新连接状态" disabled><img src="method-icons/refresh.svg" alt=""></button>
+      <button id="detach" title="断开所选连接" aria-label="断开所选连接" disabled><img src="disconnect.svg" alt=""></button>
+      <i aria-hidden="true"></i><button id="cleartargets" title="删除所选连接记录" aria-label="删除所选连接记录" disabled><img src="connection_clear.svg" alt=""></button>
+    </div>
+    <label id="searchtargets"><img src="search.svg" alt=""><input type="search" id="targetfilter" placeholder="Search remark, application, PID, host, or port" aria-label="筛选连接"></label>
+    <form id="probeform" hidden>
+      <label>HTTP 端口<input id="probehttp" type="number" min="1" max="65535" required></label>
+      <label>TCP 端口<input id="probetcp" type="number" min="1" max="65535" required></label>
+      <label id="remarkfield">备注<input id="targetremark" maxlength="100" type="text"></label>
+      <div><button class="primary">连接并保存</button><button id="cancelprobe" type="button">取消</button></div>
+    </form>
+    <div id="targetlist" aria-label="应用连接"></div><p id="emptytargets">No attached applications</p>
+    <p id="probestatus" role="status"></p>
+    <dialog id="deleteTargetPrompt" aria-labelledby="deleteTargetTitle" aria-describedby="deleteTargetMessage">
+      <form method="dialog">
+        <strong id="deleteTargetTitle">删除连接记录</strong>
+        <p id="deleteTargetMessage"></p>
+        <div><button value="cancel" autofocus>取消</button><button id="confirmDeleteTarget" value="delete">删除</button></div>
+      </form>
+    </dialog>
+  </section>
+  <section id="sqlPage" class="sidepage" aria-label="SQL History" hidden>
+    <div class="sqlTools" role="toolbar" aria-label="SQL history actions">
+      <button id="sqlRefresh" title="Refresh" aria-label="Refresh SQL history"><img src="method-icons/refresh.svg" alt=""></button>
+      <button id="sqlOpen" title="Open SQL history file" aria-label="Open SQL history file"><img src="sql-file.svg" alt=""></button>
+      <button id="sqlCopy" title="Copy selected SQL" aria-label="Copy selected SQL" disabled><img src="method-icons/copy.svg" alt=""></button>
+    </div>
+    <div class="sqlFilters"><select id="sqlSource" aria-label="SQL history source"></select><input id="sqlFilter" type="search" placeholder="Search" aria-label="Filter SQL records"></div>
+    <div class="sqlTable"><table><thead><tr><th>Time</th><th>Duration</th><th>SQL</th></tr></thead><tbody id="sqlRows"></tbody></table></div>
+    <div class="sqlStatusBar"><p id="sqlStatus" role="status"></p><button id="sqlMore" hidden>Load more</button></div>
+    <pre id="sqlDetail" hidden tabindex="0" aria-label="Selected SQL"></pre>
+  </section>
+  <section id="historyPage" class="sidepage" hidden>
+    <header class="pagebar"><h2>调用历史</h2><div class="historytools" role="toolbar" aria-label="历史操作"><button id="refreshhistory" aria-label="刷新历史" title="刷新历史"><img src="method-icons/refresh.svg" alt=""></button><button id="clearhistory" aria-label="清空历史" title="清空历史" disabled><img src="remove_history.svg" alt=""></button></div></header>
+    <div id="historyitems"></div><p id="historystatus" role="status"></p>
+  </section>
+  <div id="methodPage">
+  <nav id="documents" aria-label="已打开的方法"></nav>
+  <section id="empty" hidden><img src="debugtools.svg" alt=""><h2>方法调用</h2><p>点击 Java 方法行号旁的蓝色图标，或在方法内右键选择「快速调试」。</p></section>
+  <div id="workspace" hidden>
+    <div id="methodRequest">
+    <header>
+      <nav id="methodtools" aria-label="方法操作">
+        <button type="button" id="attachmethod" aria-label="本地附着" title="本地附着 · 附着到本机 Java 进程"></button>
+        <button type="button" id="locatemethod" aria-label="定位到方法" title="定位到方法"></button>
+        <button type="button" id="refreshmethod" aria-label="刷新应用及类加载器" title="刷新应用及类加载器"></button>
+        <button type="button" id="compileAndReload" aria-label="Compile and Reload Modified Files" title="Compile and Reload Modified Files · 编译并热重载已修改类"></button>
+        <span class="tooldivider"></span>
+        <button type="button" id="copyrequest" aria-label="复制参数 JSON" title="复制参数 JSON"></button>
+        <button type="button" id="curlCopy" hidden title="复制 cURL" aria-label="复制 cURL"><img src="method-icons/copy_curl.svg" alt=""></button>
+        <button type="button" id="save" aria-label="保存请求" title="保存请求"></button>
+        <span class="tooldivider"></span>
+        <button type="button" id="transfermethod" aria-label="弹出方法窗口" title="弹出方法窗口"></button>
+        <button type="button" id="httpExport" hidden title="转 HTTP" aria-label="转 HTTP"><img src="method-icons/http.svg" alt=""></button>
+      </nav>
+      <div class="targets"><label class="applicationBox"><i id="lamp" aria-hidden="true"></i><select id="application" aria-label="目标应用"><option>连接应用</option></select></label>
+      <label class="loaderBox"><select id="loader" class="loader" aria-label="ClassLoader"></select></label>
+      </div>
+      <form id="ports" hidden><label>HTTP <input id="http" type="number" min="1" max="65535" value="22222" required></label>
+      <label>TCP <input id="tcp" type="number" min="1" max="65535" value="12345" required></label><button>连接</button></form>
+      <div class="signature"><input id="signatureText" aria-label="方法签名" readonly hidden><select id="signature" aria-label="方法签名"></select><code id="reloadtitle" hidden></code>
+        <button id="run" class="primary" title="运行（⌘ / Ctrl + Enter）" disabled><span class="runtriangle" aria-hidden="true"></span> <span id="runlabel">运行</span></button></div>
+      <button type="button" id="attachdeploy" title="附着到本机 Java 进程" hidden>本地附着</button>
+      <div id="notice" role="status" hidden></div>
+    </header>
+    <section id="request">
+      <div id="requestbar" class="bar"><nav id="requesttabs" aria-label="请求配置"></nav></div>
+      <div id="paramtools" role="toolbar" aria-label="参数操作">
+        <button id="importparams" title="导入参数" aria-label="导入参数"></button>
+        <button id="exportparams" title="导出参数" aria-label="导出参数"></button>
+        <button id="format" title="格式化 JSON" aria-label="格式化"></button>
+        <button id="example" title="生成简单参数示例" aria-label="生成示例"></button>
+        <button id="currentexample" title="生成当前类字段示例" aria-label="生成当前类字段示例"></button>
+        <button id="allexample" title="生成全部字段示例（包括继承字段）" aria-label="生成全部字段示例"></button>
+        <button id="togglehints" title="显示参数注释" aria-label="显示参数注释" aria-pressed="true"></button>
+      </div>
+      <div id="panes">
+        <section id="param" class="codebox"><textarea id="params" aria-label="按参数名编辑 Param JSON" spellcheck="false" wrap="off"></textarea></section>
+        <section id="headerpane" class="config" hidden>
+          <div class="sectiontitle"><h3>请求头</h3><button id="addheader" title="添加请求头" aria-label="添加请求头"></button></div>
+          <div id="inheritedHeaders"></div><div id="headers"></div>
+          <label class="check"><input type="checkbox" id="webcontext">初始化 Web 请求上下文</label>
+          <details id="headerSettings"><summary>管理共享请求头</summary>
+            <div class="headerSourceEdit"><select id="headerScope" aria-label="请求头设置范围"><option value="connection">当前连接</option><option value="global">全局</option></select>
+            <input id="sharedHeaderName" placeholder="Header 名称" aria-label="共享请求头名称">
+            <input id="sharedHeaderValue" placeholder="值" aria-label="共享请求头值">
+            <button id="writeHeader">保存</button></div><div id="sharedHeaders"></div>
+          </details>
+        </section>
+        <section id="scriptpane" class="config" hidden>
+          <div class="sectiontitle"><h3>方法环绕脚本</h3><button id="template">插入脚本模板</button></div>
+          <div class="scriptSources"><select id="aroundChoice" aria-label="项目方法环绕脚本"><option value="">内联脚本</option></select>
+          <button id="refreshAround" title="重新读取项目脚本">重载</button><button id="defaultAround" title="将所选脚本设为当前连接的默认脚本">设为连接默认</button></div>
+          <textarea id="script" class="source" spellcheck="false" aria-label="方法环绕脚本" placeholder="RunMethodAround.java"></textarea>
+        </section>
+        <section id="jobpane" class="config" hidden><label>XXL-JOB 任务参数<textarea id="job" class="source" aria-label="XXL-JOB 任务参数"></textarea></label></section>
+        <section id="streampane" class="config" hidden><h3>Stream</h3>
+          <label>默认视图<select id="streamDefault"><option value="Events">Events</option><option value="Aggregate">Aggregate</option></select></label>
+          <label>聚合字段路径<input id="streamPath" value="$" spellcheck="false" list="configuredStreamPaths"><datalist id="configuredStreamPaths"></datalist></label>
+        </section>
+        <section id="tracepane" class="config" hidden><label class="check"><input type="checkbox" id="trace">追踪方法耗时</label><div class="traceoptions"><label>最大深度<input type="number" id="depth" min="1" max="100" value="1"></label><label class="check"><input type="checkbox" id="sql">追踪 SQL</label><label class="check"><input type="checkbox" id="mybatis">追踪 MyBatis</label><label class="check"><input type="checkbox" id="skip">跳过 getter / setter</label><label>业务包正则<input id="include"></label><label>忽略包正则<input id="exclude"></label></div></section>
+      </div>
+    </section>
+    </div>
+    <section id="httpWorkbench" class="http-workbench" hidden aria-label="HTTP 请求">
+      <nav class="http-toolbar" aria-label="HTTP 工具栏">
+        <button id="httpBack" type="button" title="返回方法调用">← 方法调用</button>
+        <button id="httpCopy" type="button" title="复制 cURL" aria-label="复制 cURL"><img src="method-icons/copy_curl.svg" alt=""></button>
+        <button id="httpSave" type="button" title="导出 .http" aria-label="导出 .http"><img src="method-icons/export.svg" alt=""></button>
+      </nav>
+      <div class="http-target">
+        <label>Scheme<select id="httpScheme"><option>http</option><option>https</option></select></label>
+        <label>Host<input id="httpHost" value="localhost" spellcheck="false"></label>
+        <label>Port<input id="httpPortField" type="number" min="1" max="65535" value="8080"></label>
+        <label>Context Path<input id="httpContextPath" spellcheck="false" placeholder="/"></label>
+      </div>
+      <div class="http-sendline"><span id="httpVerb"></span><input id="httpResolvedUrl" aria-label="请求 URL" readonly>
+        <button id="httpSend" aria-label="发送 HTTP 请求" title="发送 HTTP 请求（Ctrl / ⌘ + Enter）"><img src="method-icons/run.svg" alt=""></button>
+        <button id="httpCancel" hidden aria-label="取消 HTTP 请求" title="取消 HTTP 请求"><img src="method-icons/stop.svg" alt=""></button>
+      </div>
+      <div id="httpFeedback" hidden role="status"></div>
+      <nav id="httpInputTabs" class="http-tabs" aria-label="HTTP 请求配置"></nav>
+      <div class="http-input-pane" id="httpInputPane"></div>
+      <section class="http-answer" id="httpAnswer" hidden aria-label="HTTP 响应">
+        <div id="httpSummary" role="status"></div><nav class="http-tabs" id="httpOutputTabs" aria-label="HTTP 响应视图"></nav>
+        <div id="httpOutput"></div>
+      </section>
+    </section>
+    <section id="deploy" hidden>
+      <div class="filepanel">
+        <div class="bar"><h3>变更文件</h3><div class="treeTools" role="toolbar" aria-label="变更文件操作"><button id="addfile" aria-label="添加文件" title="添加文件"><img class="deployIcon" src="deploy-add.svg" alt=""></button>
+<button id="removedeploy" aria-label="移除高亮文件" title="移除高亮文件"><img class="deployIcon" src="deploy-remove.svg" alt=""></button>
+<button id="cleardeploy" aria-label="清空列表" title="清空列表"><img class="deployIcon" src="clear.svg" alt=""></button>
+<button id="resetdeploy" aria-label="复原列表和勾选" title="复原列表和勾选"><img class="deployIcon" src="deploy-refresh.svg" alt=""></button>
+<i aria-hidden="true"></i><button id="expanddeploy" aria-label="全部展开" title="全部展开"><img class="deployIcon" src="deploy-expand.svg" alt=""></button>
+<button id="collapsedeploy" aria-label="全部折叠" title="全部折叠"><img class="deployIcon" src="deploy-collapse.svg" alt=""></button></div>
+          <button id="togglefiles" class="quiet">全选</button></div>
+        <div id="files"></div><p id="nofiles" hidden>没有可热部署的文件</p>
+      </div>
+      <aside>
+        <fieldset id="compileroptions"><legend>编译器类型</legend>
+          <label><input type="radio" name="compiler" id="remotecompiler" value="remote" checked> 目标 JVM 编译</label>
+          <label><input type="radio" name="compiler" id="localcompiler" value="local"> 本地 JDK 编译</label>
+          <label id="classPathField" hidden>额外 classpath（可选）<input id="classPath" type="text" spellcheck="false" placeholder="依赖目录或 JAR"></label>
+        </fieldset>
+        <fieldset><legend>选择类型</legend>
+          <label><input type="radio" name="deployKind" id="javafiles" value="java" checked> Java 源文件</label>
+          <label><input type="radio" name="deployKind" id="resourcefiles" value="resource"> 项目资源</label>
+        </fieldset>
+        <fieldset><legend>版本控制</legend><label><input type="checkbox" id="changedfiles" checked> 包含 Git 变更</label></fieldset>
+      </aside>
+    </section>
+    <section id="response" hidden><div class="splitter" id="splitter" role="separator" aria-orientation="horizontal" aria-label="请求与响应的分隔线" aria-valuemin="0" aria-valuemax="100" aria-valuenow="38" tabindex="0" title="拖动调整请求与响应高度"></div><div class="bar resultbar"><nav id="resulttabs" aria-label="响应视图"></nav><div class="actions"><span id="elapsed"></span><button id="stopstream" hidden title="取消订阅" aria-label="取消订阅"></button></div></div><div id="output" tabindex="0" aria-live="polite"></div></section>
+    <div id="deployActions" hidden><span id="deployCount"></span><button id="compile">仅编译检查</button><button id="deployClose">关闭</button><button id="deployRun" class="primary">部署</button></div>
+    <footer><span id="footstate" role="status">读取方法…</span><span id="footpath"></span></footer>
+  </div>
+</div></main>
+<dialog id="routeDialog" aria-label="Search HTTP URL">
+  <header><img src="search.svg" alt=""><input id="routeQuery" type="search" placeholder="Search HTTP URL" aria-label="HTTP 路径或请求方法" aria-controls="routeResults" aria-autocomplete="list"><button id="routeClose" title="关闭" aria-label="关闭搜索">×</button></header>
+  <div id="routeResults" role="listbox" aria-label="Spring HTTP 接口"></div><p id="routeStatus" role="status"></p>
+</dialog>
+<dialog id="jvmPicker" aria-labelledby="jvmTitle">
+  <div class="jvmLayout">
+    <div class="jvmHeading"><h2 id="jvmTitle">JVM Process</h2><p id="jvmSummary" role="status"></p></div>
+    <input type="search" id="jvmFilter" aria-label="Filter JVM processes" placeholder="Search by name or PID" hidden>
+    <div id="jvmProcesses" role="listbox" aria-labelledby="jvmTitle" aria-keyshortcuts="Control+f Meta+f" tabindex="0"></div>
+    <div id="jvmDetails" hidden><span>Full name:</span><code id="jvmDetail"></code></div>
+    <p id="jvmStatus" role="status"></p><button id="jvmPermissions" hidden>打开插件权限设置</button>
+    <div class="jvmActions"><button id="cancelJvm">Cancel</button><button id="refreshJvm">Refresh</button><button id="confirmJvm" disabled>Attach</button></div>
+  </div>
+</dialog>
+<dialog id="paramconvert" aria-labelledby="convertTitle">
+  <h3 id="convertTitle">参数转换</h3>
+  <fieldset aria-label="格式"><label><input type="radio" name="convertFormat" value="JSON" checked>JSON</label>
+    <label><input type="radio" name="convertFormat" value="Query">Query</label>
+    <label><input type="radio" name="convertFormat" value="Path">Path</label></fieldset>
+  <textarea id="convertText" class="source" aria-label="转换内容" spellcheck="false"></textarea><p id="convertError" role="status"></p>
+  <div id="convertActions"><button id="closeConvert">取消</button><button id="applyConvert" class="primary"></button></div>
+</dialog>
+<script src="vendor/codemirror-5.65.21/codemirror.js"></script>
+<script src="vendor/codemirror-5.65.21/sql.js"></script>
+<script src="vendor/codemirror-5.65.21/javascript.js"></script>
+<script src="vendor/codemirror-5.65.21/foldcode.js"></script>
+<script src="vendor/codemirror-5.65.21/brace-fold.js"></script>
+<script src="vendor/codemirror-5.65.21/foldgutter.js"></script>
+<script src="vendor/codemirror-5.65.21/closebrackets.js"></script>
+<script src="vendor/codemirror-5.65.21/matchbrackets.js"></script>
+<script src="method-completion.js"></script><script src="request-config.js"></script><script src="method-layout.js"></script><script src="local-jvm.js"></script><script src="method-hints.js"></script><script src="method-http-editor.js"></script><script src="method-http.js"></script><script src="method-convert.js"></script><script src="around.js"></script><script src="stream.js"></script><script src="sql-history.js"></script><script src="route-search.js"></script><script src="workbench.js"></script><script src="deploy.js"></script><script src="result-value.js"></script><script src="result-actions.js"></script>
+<script src="dialog.js"></script></body></html>

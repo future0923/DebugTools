@@ -1,0 +1,213 @@
+.methodview {
+  --method-bg:var(--openidea-bg,light-dark(#fff,#1b1c1e));
+  --method-field:light-dark(#fff,#2a2d33);
+  --method-border:light-dark(#e2e6ed,#383d45);
+  --tab-fill:light-dark(#e3edfe,#243652);
+  --tab-stroke:light-dark(#b6cef9,#355389);
+  --method-arrow:url("deploy-down.svg");
+}
+:root[data-theme=dark] .methodview{--method-arrow:url("deploy-down_dark.svg")}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .methodview{--method-arrow:url("deploy-down_dark.svg")}}
+.methodview #methodPage{padding:4px 12px 12px 4px;background:var(--method-bg)}
+.methodview #documents{height:28px;gap:4px;align-items:center;padding:2px 4px;border-bottom:1px solid var(--line);background:var(--method-bg);scrollbar-width:none}
+.methodview #documents>div{align-items:center;flex:0 0 auto;max-width:100%;height:21px;min-width:0;border:1px solid transparent;border-radius:5px}
+.methodview #documents>div.active{border-color:var(--tab-stroke);background:var(--tab-fill);box-shadow:none}
+.methodview #documents>div button{display:inline-flex;align-items:center;height:100%;min-width:0;padding:0 4px 0 6px;line-height:18px;background:transparent}
+.methodview #documents .documentName{overflow:hidden;text-overflow:ellipsis}
+.methodview #documents .closetab{width:20px;flex:none;justify-content:center;padding:0;opacity:0}
+.methodview #documents>div:is(.active,:hover,:focus-within) .closetab{opacity:1}
+#methodRequest{display:contents}
+.methodview #methodRequest{display:flex;flex:1 1 0;flex-direction:column;min-height:0;overflow:auto}
+.methodview #methodRequest>header{padding:0;border:0;background:var(--method-bg)}
+#methodtools{height:30px;min-height:30px;display:flex;align-items:center;gap:2px;padding:0 6px;margin-bottom:6px}
+#methodtools button{display:grid;place-items:center;width:24px;height:24px;padding:3px;border:0;background:transparent;color:var(--muted)}
+#methodtools button:hover:enabled{background:var(--openidea-bg-hover,var(--surface))}
+#methodtools .tooldivider{height:16px;width:1px;background:var(--line);margin:0 3px}
+.methodview .targets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.methodview .applicationBox,.methodview .loaderBox{
+  height:28px;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:0;
+  border:1px solid var(--method-border);border-radius:0;background:var(--method-bg);padding:2px;
+}
+.methodview .applicationBox:has(#lamp.on){grid-template-columns:16px minmax(0,1fr);background:var(--method-field)}
+.methodview .applicationBox #lamp{display:none;position:static;justify-self:center;pointer-events:none}
+.methodview .applicationBox #lamp.on{display:block}
+.methodview .targets select{
+  display:block;width:100%;height:100%;min-width:0;margin:0;border:0;border-radius:3px;
+  -webkit-appearance:none;appearance:none;padding:0 28px 0 10px;text-overflow:ellipsis;
+  background:var(--method-arrow) right 5px center/16px 16px no-repeat,linear-gradient(to left,var(--method-bg) 26px,var(--method-field) 26px);
+}
+.methodview .applicationBox:has(#lamp.on) select{padding-left:3px}
+.methodview .targets select:disabled{opacity:.5}
+.methodview .signature{align-items:center;gap:7px;margin-top:6px}
+.methodview #signature,.methodview #signatureText{min-width:0;flex:1;height:36px;padding:0 10px;border:1px solid var(--method-border);border-radius:0;background:var(--method-field);font:13px var(--mono)}
+.methodview #signatureText{text-overflow:clip}
+.methodview #run{width:36px;min-width:36px;height:36px;background:transparent;color:var(--ok);border:0;padding:0}
+.methodview #run:hover:enabled{background:var(--openidea-bg-hover,var(--surface))}
+.methodview #run:disabled{opacity:.8}
+.methodview #run .runtriangle{font:26px/1 system-ui,sans-serif}
+.methodview #runlabel{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.methodview #workspace:has(>#response:not([hidden]))>#methodRequest{flex:var(--request-share,38) 1 0}
+.methodview #workspace>#response:not([hidden]){flex:calc(100 - var(--request-share,38)) 1 0;height:auto;min-height:0;max-height:none}
+.methodview #splitter{height:9px;background:transparent;border-top:1px solid var(--line);touch-action:none}
+.methodview #splitter:is(:hover,:focus-visible){border-color:var(--accent)}
+#methodtools #httpExport{margin-left:auto;width:28px;height:28px}
+#methodtools :is(#httpExport,#curlCopy)::before{display:none}
+#requesttabs .tabmark{margin-left:6px;color:light-dark(#22c55e,#4ade80)}
+#requesttabs .tabmark:empty{display:none}
+.methodview :is(#requestbar,.resultbar){height:38px;min-height:38px;flex-wrap:nowrap;background:var(--method-bg);border:0;border-bottom:1px solid var(--line);padding:0 4px}
+.methodview :is(#requesttabs,#resulttabs){align-items:center;gap:3px;min-width:0;scrollbar-width:none}
+.methodview :is(#requesttabs,#resulttabs) button{padding:0 12px;height:28px;flex:none;color:var(--text);background:transparent;border:1px solid transparent;border-radius:6px;font-weight:400;box-shadow:none}
+.methodview :is(#requesttabs,#resulttabs) button.active{background:var(--tab-fill);border-color:var(--tab-stroke)}
+.methodview #requestbar{flex:none}
+.methodview #paramtools{margin:5px 8px 0;background:var(--method-bg)}
+.methodview #panes{margin:0 8px 8px}
+.methodview #param{border:1px solid var(--line)}
+.methodview footer{background:var(--method-bg)}
+.methodview footer:not(.feedback){height:0;padding:0;border:0;overflow:hidden}
+.methodview #footpath{display:none}
+@media(max-width:500px){
+  .methodview :is(#requesttabs,#resulttabs){gap:1px}
+  .methodview :is(#requesttabs,#resulttabs) button{padding:0 7px}
+  .methodview #paramtools button{flex-shrink:1}
+}
+:root{
+  --mi-attach:url("method-icons/attach.svg");
+  --mi-pretty:url("method-icons/pretty.svg");
+  --mi-simple:url("method-icons/simple.svg");
+  --mi-import:url("method-icons/import.svg");
+  --mi-export:url("method-icons/export.svg");
+  --mi-database:url("method-icons/database.svg");
+  --mi-mybatis:url("method-icons/mybatis.svg");
+  --mi-time:url("method-icons/time.svg");
+  --mi-header-remove:url("method-icons/header-remove.svg");
+  --mi-locate:url("method-icons/locate.svg");
+  --mi-refresh:url("method-icons/refresh.svg");
+  --mi-copy:url("method-icons/copy.svg");
+  --mi-save:url("method-icons/save.svg");
+  --mi-run:url("method-icons/run.svg");
+  --mi-close:url("method-icons/close.svg");
+  --mi-method:url("method-icons/method.svg");
+  --mi-field:url("method-icons/field.svg");
+  --mi-value:url("method-icons/value.svg");
+  --mi-stop:url("method-icons/stop.svg");
+  --mi-add:url("method-icons/add.svg");
+  --mi-dock:url("dock.svg");
+  --mi-pop_out:url("pop_out.svg");
+}
+:root[data-theme=dark]{
+  --mi-attach:url("method-icons/attach_dark.svg");
+  --mi-pretty:url("method-icons/pretty_dark.svg");
+  --mi-simple:url("method-icons/simple_dark.svg");
+  --mi-import:url("method-icons/import_dark.svg");
+  --mi-export:url("method-icons/export_dark.svg");
+  --mi-database:url("method-icons/database_dark.svg");
+  --mi-header-remove:url("method-icons/header-remove_dark.svg");
+  --mi-locate:url("method-icons/locate_dark.svg");
+  --mi-refresh:url("method-icons/refresh_dark.svg");
+  --mi-copy:url("method-icons/copy_dark.svg");
+  --mi-save:url("method-icons/save_dark.svg");
+  --mi-run:url("method-icons/run_dark.svg");
+  --mi-close:url("method-icons/close_dark.svg");
+  --mi-method:url("method-icons/method_dark.svg");
+  --mi-field:url("method-icons/field_dark.svg");
+  --mi-value:url("method-icons/value_dark.svg");
+  --mi-stop:url("method-icons/stop_dark.svg");
+  --mi-add:url("method-icons/add_dark.svg");
+  --mi-dock:url("method-icons/dock_dark.svg");
+  --mi-pop_out:url("method-icons/pop_out_dark.svg");
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --mi-attach:url("method-icons/attach_dark.svg");
+  --mi-pretty:url("method-icons/pretty_dark.svg");
+  --mi-simple:url("method-icons/simple_dark.svg");
+  --mi-import:url("method-icons/import_dark.svg");
+  --mi-export:url("method-icons/export_dark.svg");
+  --mi-database:url("method-icons/database_dark.svg");
+  --mi-header-remove:url("method-icons/header-remove_dark.svg");
+  --mi-locate:url("method-icons/locate_dark.svg");
+  --mi-refresh:url("method-icons/refresh_dark.svg");
+  --mi-copy:url("method-icons/copy_dark.svg");
+  --mi-save:url("method-icons/save_dark.svg");
+  --mi-run:url("method-icons/run_dark.svg");
+  --mi-close:url("method-icons/close_dark.svg");
+  --mi-method:url("method-icons/method_dark.svg");
+  --mi-field:url("method-icons/field_dark.svg");
+  --mi-value:url("method-icons/value_dark.svg");
+  --mi-stop:url("method-icons/stop_dark.svg");
+  --mi-add:url("method-icons/add_dark.svg");
+  --mi-dock:url("method-icons/dock_dark.svg");
+  --mi-pop_out:url("method-icons/pop_out_dark.svg");
+}}
+
+.mi{width:16px;height:16px;display:inline-block;vertical-align:-3px;flex:none;background:var(--mi-icon) center/contain no-repeat}
+#methodtools button::before,.methodview #run .runtriangle,#paramtools button::before,#documents .closetab::before,#addheader::before,#headers .removeheader::before,#stopstream::before{content:"";display:block;width:16px;height:16px;margin:auto;background:var(--mi-icon) center/contain no-repeat}
+#methodtools button{width:24px;height:24px}
+.methodview #run .runtriangle{width:22.4px;height:22.4px}
+.methodview #run[aria-busy=true] .runtriangle{animation:method-progress .8s steps(1,end) infinite}
+#documents .closetab::before{width:12px;height:12px}
+#documents .methodbadge{margin-right:6px}
+#paramtools{display:flex;align-items:center;flex:none;gap:0;padding:0;height:31px;border-bottom:1px solid var(--line)}
+#paramtools button,#addheader,#headers .removeheader,#stopstream{width:24px;height:24px;padding:3px;border:0;background:transparent}
+#paramtools button{position:relative;flex:0 1 50px;min-width:0;height:30px;padding:0}
+#addheader:hover,#headers .removeheader:hover,#stopstream:hover{background:var(--openidea-bg-hover,var(--surface))}
+.resultnode>.mi,.traceentry>.mi{margin-right:5px}.resulttype{margin-left:7px;color:var(--muted)}
+.traceentry .timing{color:var(--ok);margin-right:6px}.traceentry .timing.slow{color:var(--danger)}
+#paramconvert{color:var(--text);background:var(--canvas);border:1px solid var(--line);border-radius:6px;padding:12px;width:min(590px,92vw);max-height:90vh}
+#paramconvert::backdrop{background:#0005}
+#paramconvert h3{font-size:14px;margin-bottom:8px}
+#paramconvert fieldset{padding:0;border:0;display:flex;gap:10px;margin:0 0 6px}
+#paramconvert textarea{width:100%;height:min(40vh,260px);padding:8px;font:13px/1.5 var(--mono)}
+#convertActions{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}
+#convertError{color:var(--danger);margin-top:4px}
+#attachmethod{--mi-icon:var(--mi-attach)}
+#locatemethod{--mi-icon:var(--mi-locate)}
+#refreshmethod{--mi-icon:var(--mi-refresh)}
+#compileAndReload{--mi-icon:url("hotswap.svg")}
+#copyrequest{--mi-icon:var(--mi-copy)}
+#save{--mi-icon:var(--mi-save)}
+#transfermethod{--mi-icon:var(--mi-pop_out)}
+#transfermethod.dock{--mi-icon:var(--mi-dock)}
+.runtriangle{--mi-icon:var(--mi-run)}
+.closetab{--mi-icon:var(--mi-close)}
+.methodbadge{--mi-icon:var(--mi-method)}
+#importparams{--mi-icon:var(--mi-import)}
+#exportparams{--mi-icon:var(--mi-export)}
+#example{--mi-icon:var(--mi-simple)}
+#format{--mi-icon:var(--mi-pretty)}
+#addheader{--mi-icon:var(--mi-add)}
+.removeheader{--mi-icon:var(--mi-header-remove)}
+#stopstream{--mi-icon:var(--mi-stop)}
+.mi-field{--mi-icon:var(--mi-field)}
+.mi-value{--mi-icon:var(--mi-value)}
+.mi-sql{--mi-icon:var(--mi-database)}
+.mi-mybatis{--mi-icon:var(--mi-mybatis)}
+.mi-method-time{--mi-icon:var(--mi-time)}
+@keyframes method-progress{
+  0%{background-image:url("method-icons/step1.svg")}
+  12.5%{background-image:url("method-icons/step2.svg")}
+  25%{background-image:url("method-icons/step3.svg")}
+  37.5%{background-image:url("method-icons/step4.svg")}
+  50%{background-image:url("method-icons/step5.svg")}
+  62.5%{background-image:url("method-icons/step6.svg")}
+  75%{background-image:url("method-icons/step7.svg")}
+  87.5%{background-image:url("method-icons/step8.svg")}
+}
+
+#currentexample{--mi-icon:var(--mi-current)}
+#allexample{--mi-icon:var(--mi-all)}
+#togglehints{--mi-icon:var(--mi-hints)}
+#paramtools #togglehints{--mi-icon:var(--mi-hints);background:transparent}
+#togglehints[aria-pressed=true]::after{content:"";height:2px;width:22px;border-radius:1px;position:absolute;bottom:3px;left:50%;transform:translateX(-50%);background:light-dark(#3574f0,#548af7)}
+:root{--mi-current:url("method-icons/example_current.svg");--mi-all:url("method-icons/example_all.svg");--mi-hints:url("method-icons/inlayRenameInComments.svg");--mi-hints-active:url("method-icons/inlayRenameInCommentsActive.svg");}
+:root[data-theme=dark]{--mi-current:url("method-icons/example_current_dark.svg");--mi-all:url("method-icons/example_all_dark.svg");--mi-hints:url("method-icons/inlayRenameInComments_dark.svg");--mi-hints-active:url("method-icons/inlayRenameInCommentsActive_dark.svg");}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--mi-current:url("method-icons/example_current_dark.svg");--mi-all:url("method-icons/example_all_dark.svg");--mi-hints:url("method-icons/inlayRenameInComments_dark.svg");--mi-hints-active:url("method-icons/inlayRenameInCommentsActive_dark.svg");}}
+
+#streampane label { max-width: 560px; margin: 9px 0; }
+.streamResult { display:flex; flex-direction:column; gap:8px; height:100%; }
+.streamResult form { display:flex; gap:5px; }
+.streamResult form input { flex:1; }
+.streamEvents { max-height:55%; overflow:auto; }
+.streamEvents button { display:block; width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; border:0; border-radius:0; background:transparent; }
+.streamEvents button[aria-pressed=true] { background:var(--tab-fill); }
+.streamResult pre { overflow:auto; flex:1; }
+.streamResult small { color:var(--muted); }

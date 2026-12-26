@@ -1,17 +1,17 @@
 <br/>
 
 <p align="center">
-    <a href="https://github.com/future0923/debug-tools/blob/main/README.md">
+    <a href="./README.md">
       中文
     </a>
     |
-    <a href="https://github.com/future0923/debug-tools/blob/main/README-en.md" >
+    <a href="./README-en.md" >
       English
     </a>
 </p>
 
 <p align="center">
-  <strong>集成于 IntelliJ IDEA 的插件，专注于提升开发效率与缩短调试周期</strong>
+  <strong>在 IntelliJ IDEA 和 OpenIDEA 中调用 Java 方法、查看执行结果和热重载代码</strong>
 </p>
 
 <p align="center">
@@ -33,6 +33,8 @@
     <img src="https://img.shields.io/badge/QQ群-518757118-blue.svg" alt="518757118" />
     <img src="https://img.shields.io/badge/Email-future94@qq.com-blue.svg" alt="future94@qq.com" />
 </p>
+
+本仓库提供 [Java Agent](debug-tools-attach/)、[IntelliJ IDEA 插件](debug-tools-idea/)和 [OpenIDEA 插件](debug-tools-openidea/)的源码，采用 [GPL v3](LICENSE) 许可。两个插件共用本仓库构建的 Agent，支持范围和构建步骤见各插件目录。
 
 # 功能
 

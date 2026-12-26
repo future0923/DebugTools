@@ -345,6 +345,8 @@
                     <quiet>true</quiet>
                     <header>HEADER</header>
                     <excludes>
+                        <exclude>debug-tools-idea/**</exclude>
+                        <exclude>debug-tools-openidea/**</exclude>
                         <exclude>**/.antlr/**</exclude>
                         <exclude>**/aot.factories</exclude>
                         <exclude>**/.sdkmanrc</exclude>

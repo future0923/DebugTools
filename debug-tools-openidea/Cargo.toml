@@ -1,0 +1,12 @@
+[package]
+name = "debug-tools-openidea"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+openidea-plugin = { path = ".build/openidea/sdk/rust/openidea-plugin" }
+serde_json = { version = "1", features = ["preserve_order"] }

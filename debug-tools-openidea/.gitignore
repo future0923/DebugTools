@@ -1,0 +1,7 @@
+.build/
+target/
+bridge/target/
+dist/
+agent/
+.DS_Store
+__pycache__/

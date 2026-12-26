@@ -1,0 +1,15 @@
+#rail #routeSettings{margin-top:6px}
+#routeDialog{box-sizing:border-box;width:min(600px,calc(100vw - 12px));max-height:80vh;padding:0;border:1px solid var(--line);border-radius:6px;color:var(--text);background:var(--surface);box-shadow:0 6px 20px #0004}
+#routeDialog header{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line)}
+#routeDialog header img{width:16px;height:16px}
+#routeQuery{min-width:0;flex:1}
+#routeDialog #routeClose{padding:0 5px;border:0;background:transparent}
+#routeResults{max-height:min(350px,55vh);overflow:auto;padding:2px}
+.routeResult{display:flex;align-items:center;gap:8px;padding:4px 7px;cursor:pointer;white-space:nowrap}
+.routeResult b{min-width:48px;font:600 11px var(--mono);color:var(--accent)}
+.routeResult span,.routeResult small{overflow:hidden;text-overflow:ellipsis}
+.routeResult small{margin-left:auto;color:var(--muted)}
+.routeResult[aria-selected=true],.routeResult:hover{background:var(--openidea-bg-selected,color-mix(in srgb,var(--accent) 18%,var(--surface)))}
+#routeStatus{margin:0;padding:5px 8px;color:var(--muted);font-size:11px}
+:root[data-theme=dark] #routeSettings img{content:url(setting_dark.svg)}
+:root[data-theme=dark] :is(#showRoutes,#routeDialog) img{content:url(search_dark.svg)}

@@ -1,0 +1,8 @@
+.headerSourceEdit,.scriptSources,.inheritedHeader,.sharedHeader{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:5px}
+.headerSourceEdit input,.scriptSources select{flex:1;min-width:70px}
+#headers>div{align-items:center;flex-wrap:wrap}
+#headers input[type=text]{min-width:55px}
+.headerOrigin{color:var(--muted);font-size:.9em}
+.inheritedHeader code,.sharedHeader code{font:inherit;overflow-wrap:anywhere;min-width:0;flex:1}
+#headerSettings{margin-top:10px}
+#headerSettings summary{cursor:pointer;margin-bottom:6px}
